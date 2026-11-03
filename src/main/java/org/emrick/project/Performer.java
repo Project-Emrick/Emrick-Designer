@@ -140,13 +140,30 @@ public class Performer implements Comparable<Performer> {
             return true;
         }
 
+        /* BASED ON 2026-27 MEMBERSHIP; need better way to (automatically) identify GDS */
+
         // quad GDS is n1.5
         if (symbol.equals(Symbol.QUAD) && label > 10) {
             return true;
         }
 
-        // bass GDS is O1.5
-        if (symbol.equals(Symbol.BASS) && label > 10) {
+        // bass GDS is O7
+        if (symbol.equals(Symbol.BASS) && label >= 7) {
+            return true;
+        }
+
+        // toobah GDS is U23, U24
+        if (symbol.equals(Symbol.TOOBAH) && label >= 23) {
+            return true;
+        }
+
+        // big ten flag GDS is &19, &20
+        if (symbol.equals(Symbol.BIG_TEN_FLAG) && label >= 19) {
+            return true;
+        }
+
+        // golden silk GDS is ^37, ^38, ^39
+        if (symbol.equals(Symbol.GOLDEN_SILK) && label >= 37) {
             return true;
         }
 
