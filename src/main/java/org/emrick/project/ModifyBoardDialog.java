@@ -212,7 +212,7 @@ public class ModifyBoardDialog {
         }
         if (writeLabel.isSelected()) {
             String label = labelField.getText().trim();
-            if (label.isEmpty() || label.length() > 16 || !label.matches("[PASCRTME&U+nOY@$^F][0-9]{1,2}[LR]")) {
+            if (label.isEmpty() || label.length() > 16 || !label.matches("[PASCRTME&U+nOY@$^F][0-9]{1,3}[LR]")) {
                 return "Board label must be in valid format, e.g. T10L.";
             }
         }

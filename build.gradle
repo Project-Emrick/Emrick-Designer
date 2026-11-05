@@ -20,7 +20,8 @@ sourceSets {
     }
 }
 dependencies {
-//    compile 'junit:junit:4.12'
+    // compile 'junit:junit:4.12'
+    
     implementation 'com.formdev:flatlaf:3.6.2'
     implementation 'com.google.code.gson:gson:2.10.1'
     implementation 'org.apache.pdfbox:pdfbox:3.0.2'
@@ -30,13 +31,13 @@ dependencies {
     // https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter-api - For JUnit
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     // https://mvnrepository.com/artifact/com.googlecode.soundlibs/jorbis - OGG Audio Files
     implementation 'com.googlecode.soundlibs:jorbis:0.0.17-1'
 
     // https://mvnrepository.com/artifact/org.apache.poi/poi-ooxml - Excel workbook export
     implementation 'org.apache.poi:poi-ooxml:5.2.5'
-
 }
 
 application {
