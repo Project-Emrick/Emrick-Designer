@@ -6,17 +6,17 @@ Desk and load testing for Wi-Fi programming without opening Designer's window.
 
 `ProgrammingServerHarness` (in `src/test/java`) runs Designer's real server code (`GetHandler`, one thread
 per request, backlog 250) for an exported `.pkt`. With `--transmitter` it also sends the programming
-broadcast through the transmitter and resends it like Designer does. Arguments are separated by `|`:
+broadcast through the transmitter and resends it like Designer does. Quote values with spaces in single quotes:
 
 ```
-gradlew programmingHarness -PharnessArgs="--pkt|C:/shows/show.pkt|--bind|127.0.0.1|--port|9000"
+gradlew programmingHarness --args="--pkt 'C:/shows/show.pkt' --bind 127.0.0.1 --port 9000"
 ```
 
 To program real units, put the Wi-Fi password in an environment variable (never on the command line):
 
 ```
 $env:EMRICK_WIFI_PASSWORD = "..."
-gradlew programmingHarness -PharnessArgs="--pkt|show.pkt|--transmitter|COM13|--address|192.168.1.39|--ssid|Emrick Wireless|--expect|222"
+gradlew programmingHarness --args="--pkt show.pkt --transmitter COM13 --address 192.168.1.39 --ssid 'Emrick Wireless' --expect 222"
 ```
 
 See the class comment for every option.

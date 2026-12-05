@@ -33,8 +33,8 @@ import java.util.stream.Stream;
  * transmitter and resends it the way MediaEditorGUI.onRequestComplete() does: checked on every served
  * request and every 10 s, resent once --resend-ms has passed since the last one.
  * <p>
- * Run with: gradlew programmingHarness -PharnessArgs="--pkt|C:/path/show.pkt|--port|9000"
- * (arguments separated by |). Options:
+ * Run with: gradlew programmingHarness --args="--pkt 'C:/path/show.pkt' --port 9000"
+ * (quote values that contain spaces with single quotes). Options:
  * <pre>
  *   --pkt FILE            exported .pkt to serve (required)
  *   --port N              server port (default 9000)
