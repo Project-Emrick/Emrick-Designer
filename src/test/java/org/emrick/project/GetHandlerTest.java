@@ -47,6 +47,15 @@ class GetHandlerTest {
         return server.getAddress().getPort();
     }
 
+    // The handler reports a unit after closing the reply, so the client can finish first: wait a moment
+    private List<Integer> awaitCompleted(int count) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 2000;
+        while (completed.size() < count && System.currentTimeMillis() < deadline) {
+            Thread.sleep(5);
+        }
+        return List.copyOf(completed);
+    }
+
     @Test
     void servesTheUnitsFileAndReportsTheId() throws Exception {
         String show = "Pkt_count: 2\nSize: 0, Strip_id: 5, Set_id: 0, Flags: 3\nSize: 0, Strip_id: 5, Set_id: 1, Flags: 3\n";
@@ -57,7 +66,7 @@ class GetHandlerTest {
         assertEquals(200, r.status());
         assertEquals(show, r.bodyText());
         assertEquals(String.valueOf(show.length()), r.headers().get("content-length"));
-        assertEquals(List.of(5), completed);
+        assertEquals(List.of(5), awaitCompleted(1));
     }
 
     @Test
@@ -78,7 +87,7 @@ class GetHandlerTest {
 
         assertEquals(200, r.status());
         assertArrayEquals(new byte[0], r.body());
-        assertEquals(List.of(9), completed);
+        assertEquals(List.of(9), awaitCompleted(1));
     }
 
     @Test
@@ -91,12 +100,38 @@ class GetHandlerTest {
     }
 
     @Test
-    void aMissingFileGetsNoReplyToday() throws Exception {
-        // Today the handler throws FileNotFoundException, so the unit gets no HTTP reply at all
-        // and Designer does not count it. D1 changes this to a 404.
+    void aMissingFileGetsA404AndIsNotCounted() throws Exception {
+        // Before D1 the handler threw FileNotFoundException and the unit got no reply at all
         FirmwareHttpClient.Reply r = FirmwareHttpClient.get("127.0.0.1", port(), "/?id=404", 5000);
 
-        assertEquals(-1, r.status());
+        assertEquals(404, r.status());
         assertTrue(completed.isEmpty());
+    }
+
+    @Test
+    void aQueryThatIsNotANumericIdGetsA404() throws Exception {
+        Files.writeString(pktDir.resolve("5"), "Pkt_count: 0\n", StandardCharsets.US_ASCII);
+
+        for (String path : new String[] {"/?id=", "/?id=abc", "/?id=../5", "/?x=5", "/?id"}) {
+            FirmwareHttpClient.Reply r = FirmwareHttpClient.get("127.0.0.1", port(), path, 5000);
+            assertEquals(404, r.status(), path);
+        }
+        assertTrue(completed.isEmpty());
+    }
+
+    @Test
+    void aBigShowIsServedWhole() throws Exception {
+        // About the size of a large unit's show; String += made this slow
+        StringBuilder show = new StringBuilder("Pkt_count: 20000\n");
+        for (int i = 0; i < 20000; i++) {
+            show.append("Size: 0, Strip_id: 3, Set_id: ").append(i).append(", Flags: 29, Delay: 6063\n");
+        }
+        Files.writeString(pktDir.resolve("3"), show, StandardCharsets.US_ASCII);
+
+        FirmwareHttpClient.Reply r = FirmwareHttpClient.get("127.0.0.1", port(), "/?id=3", 10000);
+
+        assertEquals(200, r.status());
+        assertEquals(show.toString(), r.bodyText());
+        assertEquals(List.of(3), awaitCompleted(1));
     }
 }
