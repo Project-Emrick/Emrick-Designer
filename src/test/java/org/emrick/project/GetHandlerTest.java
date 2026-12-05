@@ -29,11 +29,22 @@ class GetHandlerTest {
 
     private HttpServer server;
     private final List<Integer> completed = new CopyOnWriteArrayList<>();
+    private final List<String> reports = new CopyOnWriteArrayList<>();
 
     @BeforeEach
     void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 250);
-        server.createContext("/", new GetHandler(pktDir.toString() + "/", completed::add));
+        server.createContext("/", new GetHandler(pktDir.toString() + "/", new RequestCompleteListener() {
+            @Override
+            public void onRequestComplete(int id) {
+                completed.add(id);
+            }
+
+            @Override
+            public void onUnitReport(int id, long token, int packets, boolean complete) {
+                reports.add(id + "," + token + "," + packets + "," + complete);
+            }
+        }));
         server.setExecutor(new ServerExecutor());
         server.start();
     }
@@ -117,6 +128,60 @@ class GetHandlerTest {
             assertEquals(404, r.status(), path);
         }
         assertTrue(completed.isEmpty());
+    }
+
+    @Test
+    void aUnitReportsItsSavedShow() throws Exception {
+        FirmwareHttpClient.Reply r = FirmwareHttpClient.get("127.0.0.1", port(), "/done?id=222&token=2147483647&packets=463", 5000);
+
+        assertEquals(200, r.status());
+        assertEquals("OK", r.bodyText());
+        assertEquals(List.of("222,2147483647,463,true"), awaitReports(1));
+        assertTrue(completed.isEmpty(), "a report is not a download");
+    }
+
+    @Test
+    void aUnitReportsAnIncompleteDownload() throws Exception {
+        FirmwareHttpClient.Reply r = FirmwareHttpClient.get("127.0.0.1", port(), "/incomplete?id=7&token=55&packets=231", 5000);
+
+        assertEquals(200, r.status());
+        assertEquals(List.of("7,55,231,false"), awaitReports(1));
+    }
+
+    @Test
+    void aReportCountsEvenIfTheUnitHangsUpAtOnce() throws Exception {
+        // Found in the 150-unit load test: 12 of 150 reports were lost when they were recorded after the reply
+        for (int i = 0; i < 50; i++) {
+            try (java.net.Socket s = new java.net.Socket("127.0.0.1", port())) {
+                s.getOutputStream().write(("GET /done?id=" + i + "&token=9&packets=1 HTTP/1.1\r\nHost:x\r\n\r\n")
+                        .getBytes(StandardCharsets.US_ASCII));
+                s.getOutputStream().flush();
+                // Like the firmware: read the status line, then hang up hard
+                java.io.InputStream in = s.getInputStream();
+                int c;
+                while ((c = in.read()) != -1 && c != '\n') {
+                    // skip
+                }
+                s.setSoLinger(true, 0);
+            }
+        }
+        assertEquals(50, awaitReports(50).size());
+    }
+
+    @Test
+    void aMalformedReportGetsA404() throws Exception {
+        for (String path : new String[] {"/done?id=7", "/done?id=7&token=x&packets=1", "/done?id=../7&token=1&packets=1", "/done"}) {
+            assertEquals(404, FirmwareHttpClient.get("127.0.0.1", port(), path, 5000).status(), path);
+        }
+        assertTrue(reports.isEmpty());
+    }
+
+    private List<String> awaitReports(int count) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 2000;
+        while (reports.size() < count && System.currentTimeMillis() < deadline) {
+            Thread.sleep(5);
+        }
+        return List.copyOf(reports);
     }
 
     @Test

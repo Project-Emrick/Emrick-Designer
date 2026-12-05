@@ -22,6 +22,21 @@ public class GetHandler implements HttpHandler {
         Map<String, Object> parameters = new HashMap<String, Object>();
         URI requestedUri = exchange.getRequestURI();
         String query = requestedUri.getRawQuery();
+
+        // D6: a unit reports how its download went, after saving it (firmware F11)
+        String path = requestedUri.getPath();
+        if ("/done".equals(path) || "/incomplete".equals(path)) {
+            try {
+                if (query != null) {
+                    parseQuery(query, parameters);
+                }
+            } catch (RuntimeException e) {
+                parameters.clear();
+            }
+            handleReport(exchange, "/done".equals(path), parameters);
+            return;
+        }
+
         if (query == null) {
             String running = "Server is running";
             exchange.sendResponseHeaders(200, running.length());
@@ -69,6 +84,30 @@ public class GetHandler implements HttpHandler {
         os.flush();
         os.close();
         requestCompleteListener.onRequestComplete(Integer.parseInt(id));
+    }
+
+    // D6: "/done?id=N&token=T&packets=P" (show saved) or "/incomplete?..." (download cut short)
+    private void handleReport(HttpExchange exchange, boolean complete, Map<String, Object> parameters) throws IOException {
+        String id = (String) parameters.get("id");
+        String token = (String) parameters.get("token");
+        String packets = (String) parameters.get("packets");
+        if (id == null || token == null || packets == null
+                || !id.matches("\\d{1,9}") || !token.matches("\\d{1,10}") || !packets.matches("\\d{1,9}")) {
+            sendNotFound(exchange, "bad report " + exchange.getRequestURI());
+            return;
+        }
+        // Record the report before replying: the unit hangs up as soon as it has read the status line,
+        // so writing the rest of the reply can fail, and the report must count anyway
+        requestCompleteListener.onUnitReport(Integer.parseInt(id), Long.parseLong(token), Integer.parseInt(packets), complete);
+        byte[] body = "OK".getBytes(StandardCharsets.US_ASCII);
+        try {
+            exchange.sendResponseHeaders(200, body.length);
+            OutputStream os = exchange.getResponseBody();
+            os.write(body);
+            os.close();
+        } catch (IOException e) {
+            // the unit already hung up; the report was recorded
+        }
     }
 
     // D1: a unit whose show is missing gets a 404 (it then reports an invalid response) instead of

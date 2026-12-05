@@ -236,6 +236,8 @@ def scenario(a, unit, name, token, unit_id, want_packets, out):
         check(has(lines, r"First reply bytes after"), "reply started")
         got = [int(m) for _, t in lines for m in re.findall(r"Total packets processed: (\d+)", t)]
         check(got and got[-1] == want_packets, "downloaded %s of %d packets" % (got[-1] if got else 0, want_packets))
+        check(has(lines, r"Reported done to Designer"), "reported done (F11)")
+        check("CONFIRMED id=%d" % unit_id in hlog, "Designer counted it on confirmation (D6)")
         check(has(lines, r"Restarting now"), "restarted")
         check(after.get("token") == token, "token saved (%s)" % after.get("token"))
         check(after.get("packets") == want_packets, "stored %s packets" % after.get("packets"))
@@ -243,6 +245,7 @@ def scenario(a, unit, name, token, unit_id, want_packets, out):
     if outcome == "retry":
         if name == "cut":
             check(has(lines, r"Download incomplete: token not saved"), "cut download not kept")
+            check("INCOMPLETE id=%d" % unit_id in hlog, "Designer told the download was incomplete")
         else:
             first_dl = next((i for i, (_, t) in enumerate(lines) if "Total packets" in t), len(lines))
             check(any("radio stopped" in t for _, t in lines[:first_dl]), "first attempt stopped Wi-Fi cleanly")
@@ -251,6 +254,7 @@ def scenario(a, unit, name, token, unit_id, want_packets, out):
         check(has(lines, r"Wi-Fi join failed"), "join failed")
         check(has(lines, r"radio stopped"), "Wi-Fi turned off")
         check(not has(lines, r"Total packets processed"), "nothing downloaded")
+        check("CONFIRMED" not in hlog, "not counted as programmed")
         check(after.get("token") == before.get("token"), "token unchanged")
 
     timing = {

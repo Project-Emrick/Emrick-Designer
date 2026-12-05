@@ -35,9 +35,12 @@ PROFILES = {
     # connect: 8 tries x 500 ms in the firmware; first_byte: wait for the reply to start;
     # first_byte_poll: the firmware checks for the reply every 100 ms, so it notices the first byte
     # up to 100 ms late, and by then more of the reply has usually arrived;
-    # header_gap: how long the header loop tolerates an empty buffer before giving up
-    "today": {"connect_s": 4.0, "first_byte_s": 0.8, "first_byte_poll_s": 0.1, "header_gap_s": 0.002},
-    "new":   {"connect_s": 4.0, "first_byte_s": 10.0, "first_byte_poll_s": 0.1, "header_gap_s": 2.0},
+    # header_gap: how long the header loop tolerates an empty buffer before giving up;
+    # report: after the download, send "/done" or "/incomplete" like firmware F11
+    "today": {"connect_s": 4.0, "first_byte_s": 0.8, "first_byte_poll_s": 0.1, "header_gap_s": 0.002,
+              "report": False},
+    "new":   {"connect_s": 4.0, "first_byte_s": 10.0, "first_byte_poll_s": 0.1, "header_gap_s": 2.0,
+              "report": True},
 }
 
 
@@ -73,12 +76,32 @@ class Unit:
         try:
             self.r["t_connect"] = time.perf_counter() - t0
             s.sendall(("GET /?id=%d HTTP/1.1\r\nHost:x\r\n\r\n" % self.id).encode("ascii"))
-            return self._read(s, t0, prof)
+            r = self._read(s, t0, prof)
         except Exception as e:  # noqa: BLE001
             self.r["reason"] = "%s: %s" % (e.__class__.__name__, e)
             return self.r
         finally:
             s.close()
+        if prof["report"] and (r["ok"] or r["reason"].startswith("closed after")):
+            self._report(r["ok"])
+        return r
+
+    def _report(self, complete):
+        """Firmware F11: tell the server the show was saved (or cut short), up to 3 tries."""
+        req = ("GET /%s?id=%d&token=%d&packets=%d HTTP/1.1\r\nHost:x\r\nConnection: close\r\n\r\n"
+               % ("done" if complete else "incomplete", self.id, self.args.token, self.r["packets"])).encode("ascii")
+        for _ in range(3):
+            try:
+                with socket.create_connection((self.args.host, self.args.port), timeout=1.5) as rs:
+                    rs.settimeout(2.0)
+                    rs.sendall(req)
+                    if rs.recv(64).startswith(b"HTTP/1.1 200"):
+                        self.r["reported"] = True
+                        return
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(0.3)
+        self.r["reported"] = False
 
     def _wait(self, s, timeout):
         return bool(select.select([s], [], [], timeout)[0])
@@ -225,6 +248,7 @@ def summarize(results, wall, args):
     summary = {
         "profile": args.profile, "units": len(results), "succeeded": len(ok),
         "failed": len(failed), "aborted_on_purpose": len(results) - len(meant),
+        "reported_done": sum(1 for r in ok if r.get("reported")),
         "wall_s": round(wall, 2),
         "first_byte_s": {"median": pct(fb, 50), "p95": pct(fb, 95), "max": max(fb) if fb else None},
         "download_s": {"median": pct(tot, 50), "p95": pct(tot, 95), "max": max(tot) if tot else None},
@@ -260,6 +284,7 @@ def main():
     p.add_argument("--abort-fraction", type=float, default=0.0, help="share of units that drop mid-download")
     p.add_argument("--idle-connections", type=int, default=0, help="extra sockets that never send a request")
     p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--token", type=int, default=0, help="token sent in the /done reports (new profile)")
     p.add_argument("--json", help="write the full per-unit results here")
     args = p.parse_args()
     random.seed(args.seed)

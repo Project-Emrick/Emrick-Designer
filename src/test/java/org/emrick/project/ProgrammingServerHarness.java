@@ -59,6 +59,9 @@ import java.util.stream.Stream;
  *   --server-delay-ms N   broadcast first and start the server N ms later (a stopped server)
  *   --reply-delay-ms N    hold every reply back N ms (a busy Designer)
  *   --header-gap-ms N     send the HTTP headers, then the body N ms later (a reply arriving in pieces)
+ *   --count confirmed|served
+ *                         when a unit counts as done: when it reports it saved its show (default, as Designer
+ *                         since D6; needs firmware F11) or when the server has sent it (Designer before D6)
  *   --cut-first N        the first N downloads get half the reply, then the connection drops
  *                         (a server crash mid-download)
  *   --log FILE            also append the log to this file
@@ -72,6 +75,9 @@ public final class ProgrammingServerHarness {
     private PrintWriter logFile;
 
     private final Set<Integer> served = ConcurrentHashMap.newKeySet();
+    private final Set<Integer> confirmed = ConcurrentHashMap.newKeySet();
+    private boolean countServed;      // --count served: done when served, as Designer did before D6
+    private Long sessionToken;        // reports must carry it; null (no transmitter) accepts any
     private Set<Integer> expected;
     private final CountDownLatch done = new CountDownLatch(1);
     private ResendSchedule resend;
@@ -128,14 +134,26 @@ public final class ProgrammingServerHarness {
                 : Arrays.stream(exp.split(",")).map(String::trim).map(Integer::parseInt).collect(Collectors.toCollection(TreeSet::new));
         log("serving " + inPkt.size() + " units from " + pkt.getFileName() + "; waiting for " + expected.size());
 
-        HttpHandler real = new GetHandler(dir.toString() + "/", this::onRequestComplete);
+        countServed = opt.getOrDefault("count", "confirmed").equals("served");
+        HttpHandler real = new GetHandler(dir.toString() + "/", new RequestCompleteListener() {
+            @Override
+            public void onRequestComplete(int id) {
+                ProgrammingServerHarness.this.onRequestComplete(id);
+            }
+
+            @Override
+            public void onUnitReport(int id, long token, int packets, boolean complete) {
+                ProgrammingServerHarness.this.onUnitReport(id, token, packets, complete);
+            }
+        });
         int cutFirst = Integer.parseInt(opt.getOrDefault("cut-first", "0"));
         AtomicInteger cuts = new AtomicInteger();
         long replyDelayMs = Long.parseLong(opt.getOrDefault("reply-delay-ms", "0"));
         long headerGapMs = Long.parseLong(opt.getOrDefault("header-gap-ms", "0"));
         HttpHandler handler = exchange -> {
             String query = exchange.getRequestURI().getRawQuery();
-            if (replyDelayMs > 0 && query != null) {
+            boolean showRequest = query != null && "/".equals(exchange.getRequestURI().getPath());  // not a /done report
+            if (replyDelayMs > 0 && showRequest) {
                 // A busy Designer: the reply starts late
                 try {
                     Thread.sleep(replyDelayMs);
@@ -143,7 +161,7 @@ public final class ProgrammingServerHarness {
                     Thread.currentThread().interrupt();
                 }
             }
-            if (query != null && query.startsWith("id=") && cuts.getAndIncrement() < cutFirst) {
+            if (showRequest && query.startsWith("id=") && cuts.getAndIncrement() < cutFirst) {
                 // Simulated crash mid-download: promise the whole reply, send half, drop the connection
                 String id = query.substring(3);
                 byte[] body = Files.readAllBytes(dir.resolve(id));
@@ -154,7 +172,7 @@ public final class ProgrammingServerHarness {
                 log("CUT id=" + id + " after " + body.length / 2 + " of " + body.length + " bytes");
                 throw new IOException("simulated server crash mid-download");
             }
-            if (headerGapMs > 0 && query != null) {
+            if (headerGapMs > 0 && showRequest) {
                 // A busy Designer or network: the HTTP headers go out, the body follows headerGapMs later
                 OutputStream original = exchange.getResponseBody();
                 exchange.setStreams(null, new FilterOutputStream(original) {
@@ -218,12 +236,15 @@ public final class ProgrammingServerHarness {
         timer.start();
 
         boolean finished = done.await(maxMs, TimeUnit.MILLISECONDS);
+        if (finished && !countServed) {
+            Thread.sleep(2000);   // as Designer since D6: the last units get their report replies first
+        }
         server.stop(0);
         timer.interrupt();
         Set<Integer> missing = new TreeSet<>(expected);
-        missing.removeAll(served);
+        missing.removeAll(countServed ? served : confirmed);
         log((finished ? "DONE" : "TIMEOUT") + ": " + (expected.size() - missing.size()) + "/" + expected.size()
-                + " units downloaded, " + broadcasts + " broadcasts" + (missing.isEmpty() ? "" : ", missing " + abbreviate(missing)));
+                + (countServed ? " units downloaded, " : " units confirmed, ") + broadcasts + " broadcasts" + (missing.isEmpty() ? "" : ", missing " + abbreviate(missing)));
         deleteTree(dir.toFile());
         if (logFile != null) {
             logFile.close();
@@ -237,7 +258,7 @@ public final class ProgrammingServerHarness {
             boolean first = served.add(id);
             log("SERVED id=" + id + (first ? "" : " (again)") + "  [" + served.stream().filter(expected::contains).count() + "/" + expected.size() + "]");
         }
-        if (served.containsAll(expected)) {
+        if ((countServed ? served : confirmed).containsAll(expected)) {
             done.countDown();
             return;
         }
@@ -246,12 +267,29 @@ public final class ProgrammingServerHarness {
         }
     }
 
+    // D6: a unit's report after its download (firmware F11)
+    private synchronized void onUnitReport(int id, long token, int packets, boolean complete) {
+        if (sessionToken != null && token != sessionToken) {
+            log("REPORT ignored: id=" + id + " token " + token + " is not this session's");
+            return;
+        }
+        if (complete) {
+            boolean first = confirmed.add(id);
+            log("CONFIRMED id=" + id + " packets=" + packets + (first ? "" : " (again)") + "  ["
+                    + confirmed.stream().filter(expected::contains).count() + "/" + expected.size() + "]");
+        } else {
+            log("INCOMPLETE id=" + id + " packets=" + packets);
+        }
+        onRequestComplete(-1);
+    }
+
     private void setUpBroadcast(int port, int unitCount) {
         String address = require("address");
         String ssid = require("ssid");
         String pwVar = opt.getOrDefault("password-env", "EMRICK_WIFI_PASSWORD");
         String password = System.getenv(pwVar) == null ? "" : System.getenv(pwVar);
         long token = opt.containsKey("token") ? Long.parseLong(opt.get("token")) : new Random().nextInt(0, Integer.MAX_VALUE);
+        sessionToken = token;
         int[] rgb = Arrays.stream(opt.getOrDefault("color", "0,255,0").split(",")).mapToInt(Integer::parseInt).toArray();
 
         // Same bytes as SerialTransmitter.enterProgMode(); id is the unit count, as runServer() passes it

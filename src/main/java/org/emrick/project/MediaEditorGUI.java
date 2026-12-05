@@ -177,6 +177,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     private ResendSchedule resendSchedule = new ResendSchedule();  // D3
     private String serverAddress;          // D2: the address units are told to download from
     private JLabel serverAddressLabel;     // D2: shows it in the programming window, or a warning
+    private ProgrammingProgress programmingProgress;  // D6: which units have confirmed
     private int token;
     private Color verificationColor;
     private Timer noRequestTimer;
@@ -1988,6 +1989,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         noRequestTimer.stop();
         server = null;
         requestIDs = null;
+        programmingProgress = null;
         stopWebServer.setEnabled(false);
         runWebServer.setEnabled(true);
 
@@ -2345,6 +2347,12 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
 
             /* Create a new Private Class Instance of Programming Tracker */
             programmingTracker = new ProgrammingTracker(footballFieldPanel.drill.ledStrips, requestIDs);
+            // D6: units count as programmed when they confirm, not when they are served
+            java.util.List<Integer> unitIds = new ArrayList<>();
+            for (LEDStrip l : footballFieldPanel.drill.ledStrips) {
+                unitIds.add(l.getId());
+            }
+            programmingProgress = new ProgrammingProgress(token, unitIds, requestIDs, programmingTracker.getAlreadyProgrammedStrips());
 
             /* Create the Pane of All Board Labels */
             JScrollPane scrollPane = new JScrollPane(programmingTracker);
@@ -2394,7 +2402,15 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         int totalCompleted = newlyProgrammed.size() + previouslyProgrammed.size();
         StringBuilder sb = new StringBuilder("<html>");
         sb.append("<b>Previously Programmed:</b> ").append(previouslyProgrammed.size()).append("<br>");
-        sb.append("<b>Newly Programmed:</b> ").append(newlyProgrammed.size()).append("<br>");
+        sb.append("<b>Newly Programmed:</b> ").append(newlyProgrammed.size()).append(" (confirmed by the unit)<br>");
+        ProgrammingProgress progress = programmingProgress;
+        if (progress != null) {
+            // D6: sent but not confirmed yet (orange), and cut-off downloads waiting for a retry (magenta)
+            sb.append("<b>Downloading / not yet confirmed:</b> ").append(progress.waiting().size()).append("<br>");
+            if (!progress.incomplete().isEmpty()) {
+                sb.append("<b>Incomplete, will retry:</b> ").append(progress.incomplete().size()).append("<br>");
+            }
+        }
         sb.append("<b>Total Boards:</b> ").append(totalCompleted).append(" / ").append(totalBoards);
         sb.append("</html>");
         label.setText(sb.toString());
@@ -5802,16 +5818,14 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
 
     @Override
     public synchronized void onRequestComplete(int id) {
+        if (server == null || programmingProgress == null) {
+            return;   // programming already ended
+        }
         if (id != -1) {
-            requestIDs.add(id);
-            programmingProgressBar.setValue(requestIDs.size());
-            programmingProgressBar.setString(programmingProgressBar.getValue() + "/" + programmingProgressBar.getMaximum());
-            programmingProgressBar.setStringPainted(true);
-
-            programmingTracker.addCompletedStrip(id);
-            programmingTracker.revalidate();
+            // D6: sent, but not yet programmed: the unit confirms after saving
+            programmingProgress.served(id);
+            programmingTracker.setItemDownloading(id);
             programmingTracker.repaint();
-
             updateProgressLabel(programmingProgressLabel, requestIDs, programmingTracker.getAlreadyProgrammedStrips(), footballFieldPanel.drill.ledStrips.size());
         }
 
@@ -5819,16 +5833,41 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         if (currentID <= highestID) {
             currentID++;
         }
-        noRequestTimer.stop();
+        checkProgrammingProgress();
+    }
 
-        boolean allReceived = true;
-        for (LEDStrip l : footballFieldPanel.drill.ledStrips) {
-            if (!requestIDs.contains(l.getId())) {
-                allReceived = false;
-                break;
-            }
+    @Override
+    public synchronized void onUnitReport(int id, long reportedToken, int packets, boolean complete) {
+        if (server == null || programmingProgress == null) {
+            return;
         }
-        if (!allReceived) {
+        ProgrammingProgress.Report r = programmingProgress.report(id, reportedToken, complete);
+        switch (r) {
+            case CONFIRMED -> {
+                programmingProgressBar.setValue(requestIDs.size());
+                programmingProgressBar.setString(programmingProgressBar.getValue() + "/" + programmingProgressBar.getMaximum());
+                programmingProgressBar.setStringPainted(true);
+                programmingTracker.addCompletedStrip(id);
+                programmingTracker.revalidate();
+                programmingTracker.repaint();
+            }
+            case INCOMPLETE -> {
+                writeSysMsg("Unit " + id + ": download incomplete (" + packets + " packets); it retries on the next resend");
+                programmingTracker.setItemIncomplete(id);
+                programmingTracker.repaint();
+            }
+            case WRONG_TOKEN -> writeSysMsg("Ignored a report from unit " + id + " with another token (" + reportedToken + ")");
+            case UNKNOWN_UNIT -> writeSysMsg("Ignored a report from unit " + id + ", which is not in this show");
+            default -> { }
+        }
+        updateProgressLabel(programmingProgressLabel, requestIDs, programmingTracker.getAlreadyProgrammedStrips(), footballFieldPanel.drill.ledStrips.size());
+        checkProgrammingProgress();
+    }
+
+    // Resend if units are still missing and it's time; finish when every unit has confirmed (D6)
+    private void checkProgrammingProgress() {
+        noRequestTimer.stop();
+        if (!programmingProgress.allDone()) {
             if (resendSchedule.resendDue(System.currentTimeMillis())) {
                 SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
                 checkServerAddress();
@@ -5838,13 +5877,22 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             noRequestTimer.setDelay(10000);
             noRequestTimer.start();
         } else {
-            server.stop(0);
-            runWebServer.setEnabled(true);
+            // Every unit confirmed. This usually runs inside the last unit's report, before its reply has
+            // been sent, so stop the server (and send the Mass Reset) a moment later: the last units get
+            // their replies and finish reading. Programming counts as ended from now on.
+            HttpServer finishedServer = server;
             stopWebServer.setEnabled(false);
             server = null;
             requestIDs = null;
+            programmingProgress = null;
             webServerFrame.dispose();
-            massResetAfterProgramming();  // D8
+            javax.swing.Timer finish = new javax.swing.Timer(2000, e -> {
+                finishedServer.stop(0);
+                runWebServer.setEnabled(true);   // only now: a new server needs the port free
+                massResetAfterProgramming();     // D8
+            });
+            finish.setRepeats(false);
+            finish.start();
         }
     }
 
@@ -6487,6 +6535,24 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             }
         }
 
+        /** D6: the show was sent; orange until the unit confirms it saved it. */
+        public void setItemDownloading(Integer ledStripId) {
+            for (ProgrammableItem item : items) {
+                if (item.getLedStrip().getId() == ledStripId) {
+                    item.setDownloading(true);
+                }
+            }
+        }
+
+        /** D6: the unit reported a cut-off download; magenta until a retry confirms. */
+        public void setItemIncomplete(Integer ledStripId) {
+            for (ProgrammableItem item : items) {
+                if (item.getLedStrip().getId() == ledStripId) {
+                    item.setIncomplete(true);
+                }
+            }
+        }
+
         public java.util.Set<Integer> getAlreadyProgrammedStrips() {
             return new HashSet<>(alreadyProgrammedStrips);
         }
@@ -6501,6 +6567,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             private LEDStrip ledStrip;
             private boolean programmed;
             private boolean alreadyProgrammed;
+            private boolean downloading;   // D6
+            private boolean incomplete;    // D6
 
             public ProgrammableItem(LEDStrip ledStrip) {
                 this.ledStrip = ledStrip;
@@ -6517,6 +6585,10 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
 
                 if (programmed) {
                     g.setColor(new Color(0, 150, 255)); // Blue text
+                } else if (incomplete) {
+                    g.setColor(new Color(230, 0, 230)); // Magenta: download cut off, will retry (D6)
+                } else if (downloading) {
+                    g.setColor(new Color(255, 160, 0)); // Orange: sent, waiting for the unit to confirm (D6)
                 } else if (alreadyProgrammed) {
                     g.setColor(new Color(0, 200, 0)); // Green text
                 } else {
@@ -6544,6 +6616,17 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
 
             public void setAlreadyProgrammed(boolean alreadyProgrammed) {
                 this.alreadyProgrammed = alreadyProgrammed;
+            }
+
+            public void setDownloading(boolean downloading) {
+                this.downloading = downloading;
+                if (downloading) {
+                    this.incomplete = false;   // a new attempt
+                }
+            }
+
+            public void setIncomplete(boolean incomplete) {
+                this.incomplete = incomplete;
             }
         }
     }
