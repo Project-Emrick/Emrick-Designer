@@ -6,6 +6,8 @@ sent that unit before the Wi-Fi fix. `GetHandlerGoldenTest` checks the server st
 bytes, which is what the units parse.
 
 - `iu-halftime`: IU halftime (Nov 2025 export), units 0, 222, 394 (largest) and 691 (smallest).
+- `washington`: Washington, Club Combined v4 (Dec 2026 export, 646 units), units 0, 222, 591 (largest)
+  and 629 (smallest). Expected bodies made with the server code from before D1 (commit 3af9aa1).
 
 To capture a new show, add its `show.pkt` and run the tests once with the environment variable
 `EMRICK_GOLDEN_UPDATE=1` on a build whose reply is known to be right, then review and commit the
