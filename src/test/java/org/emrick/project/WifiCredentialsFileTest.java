@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** wifiConfig.txt as written and read by the Wi-Fi credentials dialog. Passwords here are made up. */
@@ -44,8 +45,7 @@ class WifiCredentialsFileTest {
     }
 
     @Test
-    void ignoresLinesAfterThePort() throws Exception {
-        // A newer build may add lines (D2 adds the server address); this reader must not care.
+    void readsTheServerAddressLine() throws Exception {
         Path f = dir.resolve("wifiConfig.txt");
         Files.writeString(f, "Net\n[p, w]\n9000\n192.168.1.2\n", StandardCharsets.US_ASCII);
 
@@ -54,6 +54,33 @@ class WifiCredentialsFileTest {
         assertEquals("Net", c.ssid());
         assertEquals("pw", c.password());
         assertEquals("9000", c.port());
+        assertEquals("192.168.1.2", c.serverAddress());
+    }
+
+    @Test
+    void aFileFromAnOlderBuildHasNoServerAddress() throws Exception {
+        Path f = dir.resolve("wifiConfig.txt");
+        Files.writeString(f, "Net\n[p, w]\n9000\n", StandardCharsets.US_ASCII);
+
+        assertNull(WifiCredentialsFile.read(f.toFile()).serverAddress());
+    }
+
+    @Test
+    void writesTheServerAddressAsAFourthLine() throws Exception {
+        // Older builds read the first three lines and ignore this one
+        File f = dir.resolve("wifiConfig.txt").toFile();
+        WifiCredentialsFile.write(f, "Net", "abc".toCharArray(), "9000", "192.168.1.2");
+
+        assertEquals("Net\n[a, b, c]\n9000\n192.168.1.2\n", Files.readString(f.toPath(), StandardCharsets.US_ASCII));
+        assertEquals("192.168.1.2", WifiCredentialsFile.read(f).serverAddress());
+    }
+
+    @Test
+    void noServerAddressWritesTheOldThreeLines() throws Exception {
+        File f = dir.resolve("wifiConfig.txt").toFile();
+        WifiCredentialsFile.write(f, "Net", "abc".toCharArray(), "9000", null);
+
+        assertEquals("Net\n[a, b, c]\n9000\n", Files.readString(f.toPath(), StandardCharsets.US_ASCII));
     }
 
     @Test

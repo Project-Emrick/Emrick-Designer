@@ -175,6 +175,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     private int currentID;
     private static int MAX_CONNECTIONS = 50;
     private ResendSchedule resendSchedule = new ResendSchedule();  // D3
+    private String serverAddress;          // D2: the address units are told to download from
+    private JLabel serverAddressLabel;     // D2: shows it in the programming window, or a warning
     private int token;
     private Color verificationColor;
     private Timer noRequestTimer;
@@ -2046,10 +2048,33 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             useSavedCred.setSelected(true);
             JCheckBox rememberCredentials = new JCheckBox("Remember Credentials");
 
+            // D2: the address of this PC that units download from, pre-selected by ServerAddressChooser
+            File savedCred = new File(PathConverter.pathConverter("wifiConfig.txt", false));
+            String savedAddress = null;
+            if (savedCred.exists()) {
+                try {
+                    savedAddress = WifiCredentialsFile.read(savedCred).serverAddress();
+                } catch (Exception ex) {
+                    savedAddress = null;  // an unreadable file is handled as before, after the dialog
+                }
+            }
+            java.util.List<ServerAddressChooser.Candidate> addresses = ServerAddressChooser.list();
+            String localHost = ServerAddressChooser.localHost();
+            if (addresses.isEmpty() && localHost != null) {
+                addresses.add(new ServerAddressChooser.Candidate(localHost, 0, "this PC", ServerAddressChooser.Kind.OTHER));
+            }
+            JComboBox<Object> addressBox = new JComboBox<>(addresses.toArray());
+            addressBox.setEditable(true);  // an address can also be typed
+            ServerAddressChooser.Candidate preselected = ServerAddressChooser.preselect(addresses, savedAddress, localHost);
+            if (preselected != null) {
+                addressBox.setSelectedItem(preselected);
+            }
+
             Object[] inputs = {
                     new JLabel("WiFi SSID:"), ssidField,
                     new JLabel("WiFi Password:"), passwordField,
                     new JLabel("Server Port:"), portField,
+                    new JLabel("Server Address (units download from):"), addressBox,
                     useSavedCred, rememberCredentials
             };
 
@@ -2073,9 +2098,26 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                     portField.setText(saved.port());
                 }
             }
+            // D2: the address picked (or typed) in the dialog; saved credentials don't replace it
+            Object addressItem = addressBox.getSelectedItem();
+            String chosenAddress = addressItem == null ? "" : addressItem.toString().trim().split("\\s+")[0];
+            if (!chosenAddress.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+                stopWebServer.setEnabled(false);
+                runWebServer.setEnabled(true);
+                deleteDirectory(f);
+                JOptionPane.showMessageDialog(
+                        null,
+                        "\"" + chosenAddress + "\" is not a server address. Pick one of this PC's addresses from the list.",
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+            serverAddress = chosenAddress;
+
             if (rememberCredentials.isSelected()) {
                 File cred = new File (PathConverter.pathConverter("wifiConfig.txt", false));
-                WifiCredentialsFile.write(cred, ssidField.getText(), passwordField.getPassword(), portField.getText());
+                WifiCredentialsFile.write(cred, ssidField.getText(), passwordField.getPassword(), portField.getText(), serverAddress);
             }
 
             ssid = ssidField.getText();
@@ -2267,6 +2309,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             updateProgressLabel(programmingProgressLabel, requestIDs, programmingTracker.getAlreadyProgrammedStrips(), footballFieldPanel.drill.ledStrips.size());
 
             fullPanel.add(programmingProgressLabel);
+            serverAddressLabel = new JLabel();
+            fullPanel.add(serverAddressLabel);
             webServerFrame.add(fullPanel);
             webServerFrame.addWindowListener(new WindowAdapter() {
                 @Override
@@ -2279,7 +2323,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
 
             SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
             System.out.println("Starting Programming Mode");
-            serialTransmitter.enterProgMode(ssid, password, port, currentID, token, verificationColor);
+            checkServerAddress();
+            serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
             // D3: resends are timed from this first broadcast
             resendSchedule = new ResendSchedule();
             resendSchedule.broadcastSent(System.currentTimeMillis());
@@ -5649,6 +5694,26 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         }
     }
 
+    // D2: before each broadcast, check that the address units are sent still belongs to an active
+    // adapter of this PC (a cable unplugged or Wi-Fi moved to another network), and show it
+    private void checkServerAddress() {
+        boolean active = ServerAddressChooser.isActive(serverAddress);
+        String text = active
+                ? "Units download from " + serverAddress + ":" + port
+                : "Warning: " + serverAddress + " is no longer an address of this PC, so units can't download. "
+                  + "Check the network cable or Wi-Fi, then stop and restart programming.";
+        if (!active) {
+            System.out.println("WARNING: server address " + serverAddress + " is not on an active network adapter");
+        }
+        JLabel label = serverAddressLabel;
+        if (label != null) {
+            SwingUtilities.invokeLater(() -> {
+                label.setText(text);
+                label.setForeground(active ? programmingProgressLabel.getForeground() : Color.RED);
+            });
+        }
+    }
+
     @Override
     public synchronized void onRequestComplete(int id) {
         if (id != -1) {
@@ -5680,7 +5745,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         if (!allReceived) {
             if (resendSchedule.resendDue(System.currentTimeMillis())) {
                 SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
-                serialTransmitter.enterProgMode(ssid, password, port, currentID, token, verificationColor);
+                checkServerAddress();
+                serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
                 resendSchedule.broadcastSent(System.currentTimeMillis());
             }
             noRequestTimer.setDelay(10000);
