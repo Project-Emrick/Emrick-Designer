@@ -2150,6 +2150,14 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             password = new String(passwordChar);
             port = Integer.parseInt(portText);
 
+            // D7: units can't download if Windows Firewall blocks the port; offer to add the rule
+            if (!ensureFirewallAllows(port)) {
+                stopWebServer.setEnabled(false);
+                runWebServer.setEnabled(true);
+                deleteDirectory(f);
+                return;
+            }
+
             /* Check For Transmitter */
             try {
                 SerialTransmitter st1 = comPortPrompt("Transmitter");
@@ -5717,6 +5725,38 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         if (st != null) {
             st.writeSet(i);
         }
+    }
+
+    /**
+     * D7: checks that Windows Firewall lets units connect on this port and, if not, offers to add an
+     * inbound rule (Windows asks for administrator permission). Returns false only if the user cancels.
+     */
+    private boolean ensureFirewallAllows(int port) {
+        Boolean allowed = FirewallCheck.portAllowed(port);
+        writeSysMsg("Firewall check for port " + port + ": " + (allowed == null ? "could not check" : allowed ? "allowed" : "blocked"));
+        if (!Boolean.FALSE.equals(allowed)) {
+            return true;   // allowed, or could not be checked: carry on as before
+        }
+        int choice = JOptionPane.showConfirmDialog(null,
+                "Windows Firewall has no rule letting units connect to this PC on port " + port + ",\n"
+                        + "so they could not download their show.\n\n"
+                        + "Add the rule now? Windows will ask for administrator permission.\n"
+                        + "(Yes: add it.  No: start anyway.  Cancel: don't start.)",
+                "Allow units through the firewall", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice == JOptionPane.CANCEL_OPTION || choice == JOptionPane.CLOSED_OPTION) {
+            return false;
+        }
+        if (choice == JOptionPane.YES_OPTION) {
+            if (FirewallCheck.addRule(port)) {
+                writeSysMsg("Firewall rule " + FirewallCheck.ruleName(port) + " added");
+            } else {
+                JOptionPane.showMessageDialog(null,
+                        "The firewall rule was not added (permission refused?). Units may not be able to download.\n"
+                                + "Programming will start anyway.",
+                        "Firewall", JOptionPane.WARNING_MESSAGE);
+            }
+        }
+        return true;
     }
 
     // D2: before each broadcast, check that the address units are sent still belongs to an active
