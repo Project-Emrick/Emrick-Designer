@@ -5,6 +5,7 @@ import org.emrick.project.ServerAddressChooser.Kind;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -88,6 +89,54 @@ class ServerAddressChooserTest {
         assertTrue(ServerAddressChooser.sameNetwork(wide, narrow));
         assertFalse(ServerAddressChooser.sameNetwork(new Candidate("1.2.3.4", 0, "a", Kind.WIRED), RS700_WIFI));
         assertFalse(ServerAddressChooser.sameNetwork(new Candidate("not.an.ip.x", 24, "a", Kind.WIRED), RS700_WIFI));
+    }
+
+    @Test
+    void homeRigPicksTheWiFiOnTheUnitsNetworkOverTheHomeCable() {
+        // The case that failed on 2026-12-05: cable to the home network, Wi-Fi on Emrick Wireless.
+        // Even a saved cable address loses: the PC's Wi-Fi is known to be on the units' network.
+        Map<String, String> ssids = Map.of("Intel(R) Wi-Fi 6E AX210", "Emrick Wireless");
+        assertEquals(EMRICK_WIFI, ServerAddressChooser.preselect(List.of(HOME_CABLE, EMRICK_WIFI),
+                "192.168.50.178", "192.168.50.178", "Emrick Wireless", ssids));
+    }
+
+    @Test
+    void onSiteWithWiFiOnTheUnitsNetworkTheCableOnThatNetworkWins() {
+        Map<String, String> ssids = Map.of("Intel(R) Wi-Fi 6E AX210", "Emrick Network");
+        assertEquals(RS700_CABLE, ServerAddressChooser.preselect(List.of(RS700_WIFI, RS700_CABLE),
+                null, "192.168.1.3", "Emrick Network", ssids));
+    }
+
+    @Test
+    void wiFiOnAnotherNetworkFallsBackToTheOtherRules() {
+        // On site: cabled to the router, Wi-Fi on the venue's network
+        Candidate venueWifi = new Candidate("10.20.30.40", 16, "Intel(R) Wi-Fi 6E AX210", Kind.WIRELESS);
+        Map<String, String> ssids = Map.of("Intel(R) Wi-Fi 6E AX210", "Venue Guest");
+        assertEquals(RS700_CABLE, ServerAddressChooser.preselect(List.of(venueWifi, RS700_CABLE),
+                null, "10.20.30.40", "Emrick Network", ssids));
+    }
+
+    @Test
+    void oneWiFiAdapterNeedsNoNameMatch() {
+        Map<String, String> ssids = Map.of("Some other description", "Emrick Wireless");
+        assertEquals(EMRICK_WIFI, ServerAddressChooser.preselect(List.of(HOME_CABLE, EMRICK_WIFI),
+                null, null, "Emrick Wireless", ssids));
+    }
+
+    @Test
+    void parsesNetshOutput() {
+        String out = "\r\nThere is 1 interface on the system: \r\n\r\n"
+                + "    Name                   : Wi-Fi\r\n"
+                + "    Description            : Intel(R) Wi-Fi 6E AX210 160MHz\r\n"
+                + "    GUID                   : 0000\r\n"
+                + "    State                  : connected\r\n"
+                + "    SSID                   : Emrick Wireless\r\n"
+                + "    BSSID                  : 34:98:b5:19:d1:28\r\n"
+                + "    Name                   : Wi-Fi 2\r\n"
+                + "    Description            : USB Wi-Fi\r\n"
+                + "    State                  : disconnected\r\n";
+        assertEquals(Map.of("Intel(R) Wi-Fi 6E AX210 160MHz", "Emrick Wireless"), ServerAddressChooser.parseNetshInterfaces(out));
+        assertEquals(Map.of(), ServerAddressChooser.parseNetshInterfaces(""));
     }
 
     @Test

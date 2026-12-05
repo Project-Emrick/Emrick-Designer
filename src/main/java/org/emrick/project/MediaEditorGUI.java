@@ -2041,47 +2041,74 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             }
 
             /* WiFi Credentials Input */
+            // D4: the dialog opens filled with the saved settings, so what is shown is what is used.
+            // One checkbox saves what is in the dialog for next time.
             JTextField ssidField = new JTextField();
             JPasswordField passwordField = new JPasswordField();
             JTextField portField = new JTextField("8080");
-            JCheckBox useSavedCred = new JCheckBox("Use Saved Credentials");
-            useSavedCred.setSelected(true);
-            JCheckBox rememberCredentials = new JCheckBox("Remember Credentials");
+            JCheckBox rememberCredentials = new JCheckBox("Remember these settings");
+            rememberCredentials.setSelected(true);
 
-            // D2: the address of this PC that units download from, pre-selected by ServerAddressChooser
             File savedCred = new File(PathConverter.pathConverter("wifiConfig.txt", false));
             String savedAddress = null;
             if (savedCred.exists()) {
                 try {
-                    savedAddress = WifiCredentialsFile.read(savedCred).serverAddress();
+                    WifiCredentialsFile.Credentials saved = WifiCredentialsFile.read(savedCred);
+                    if (saved.ssid() != null) ssidField.setText(saved.ssid());
+                    if (saved.password() != null) passwordField.setText(saved.password());
+                    if (saved.port() != null && !saved.port().isBlank()) portField.setText(saved.port().trim());
+                    savedAddress = saved.serverAddress();
                 } catch (Exception ex) {
-                    savedAddress = null;  // an unreadable file is handled as before, after the dialog
+                    System.out.println("Could not read saved Wi-Fi settings: " + ex);
                 }
             }
+
+            // D2: the address of this PC that units download from, pre-selected by ServerAddressChooser.
+            // It follows the SSID field until an address is picked by hand.
             java.util.List<ServerAddressChooser.Candidate> addresses = ServerAddressChooser.list();
             String localHost = ServerAddressChooser.localHost();
             if (addresses.isEmpty() && localHost != null) {
                 addresses.add(new ServerAddressChooser.Candidate(localHost, 0, "this PC", ServerAddressChooser.Kind.OTHER));
             }
+            java.util.Map<String, String> ssidByAdapter = ServerAddressChooser.connectedSsids();
             JComboBox<Object> addressBox = new JComboBox<>(addresses.toArray());
             addressBox.setEditable(true);  // an address can also be typed
-            ServerAddressChooser.Candidate preselected = ServerAddressChooser.preselect(addresses, savedAddress, localHost);
-            if (preselected != null) {
-                addressBox.setSelectedItem(preselected);
-            }
+            final String savedAddressFinal = savedAddress;
+            final boolean[] pickedByHand = {false};
+            final boolean[] selecting = {false};
+            Runnable preselectAddress = () -> {
+                if (pickedByHand[0]) {
+                    return;
+                }
+                ServerAddressChooser.Candidate pick = ServerAddressChooser.preselect(
+                        addresses, savedAddressFinal, localHost, ssidField.getText(), ssidByAdapter);
+                if (pick != null) {
+                    selecting[0] = true;
+                    addressBox.setSelectedItem(pick);
+                    selecting[0] = false;
+                }
+            };
+            preselectAddress.run();
+            addressBox.addActionListener(e -> {
+                if (!selecting[0]) {
+                    pickedByHand[0] = true;
+                }
+            });
+            ssidField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                public void insertUpdate(javax.swing.event.DocumentEvent e) { preselectAddress.run(); }
+                public void removeUpdate(javax.swing.event.DocumentEvent e) { preselectAddress.run(); }
+                public void changedUpdate(javax.swing.event.DocumentEvent e) { preselectAddress.run(); }
+            });
 
             Object[] inputs = {
                     new JLabel("WiFi SSID:"), ssidField,
                     new JLabel("WiFi Password:"), passwordField,
                     new JLabel("Server Port:"), portField,
                     new JLabel("Server Address (units download from):"), addressBox,
-                    useSavedCred, rememberCredentials
+                    rememberCredentials
             };
 
-            int option = 0;
-
-
-            option = JOptionPane.showConfirmDialog(null, inputs, "Enter WiFi Credentials", JOptionPane.OK_CANCEL_OPTION);
+            int option = JOptionPane.showConfirmDialog(null, inputs, "Enter WiFi Credentials", JOptionPane.OK_CANCEL_OPTION);
             if (option != JOptionPane.OK_OPTION) {
                 stopWebServer.setEnabled(false);
                 runWebServer.setEnabled(true);
@@ -2089,41 +2116,39 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 return;
             }
 
-            if (useSavedCred.isSelected()) {
-                File cred = new File (PathConverter.pathConverter("wifiConfig.txt", false));
-                if (cred.exists()) {
-                    WifiCredentialsFile.Credentials saved = WifiCredentialsFile.read(cred);
-                    ssidField.setText(saved.ssid());
-                    passwordField.setText(saved.password());
-                    portField.setText(saved.port());
-                }
+            // D2: the address picked (or typed) in the dialog
+            Object addressItem = addressBox.getEditor().getItem();
+            if (addressItem == null || addressItem.toString().isBlank()) {
+                addressItem = addressBox.getSelectedItem();
             }
-            // D2: the address picked (or typed) in the dialog; saved credentials don't replace it
-            Object addressItem = addressBox.getSelectedItem();
             String chosenAddress = addressItem == null ? "" : addressItem.toString().trim().split("\\s+")[0];
+            String portText = portField.getText().trim();
+            String problem = null;
             if (!chosenAddress.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+                problem = "\"" + chosenAddress + "\" is not a server address. Pick one of this PC's addresses from the list.";
+            } else if (!portText.matches("\\d{1,5}") || Integer.parseInt(portText) < 1 || Integer.parseInt(portText) > 65535) {
+                problem = "\"" + portText + "\" is not a port number (1 to 65535).";
+            } else if (ssidField.getText().isBlank()) {
+                problem = "Enter the Wi-Fi network (SSID) the units should join.";
+            }
+            if (problem != null) {
                 stopWebServer.setEnabled(false);
                 runWebServer.setEnabled(true);
                 deleteDirectory(f);
-                JOptionPane.showMessageDialog(
-                        null,
-                        "\"" + chosenAddress + "\" is not a server address. Pick one of this PC's addresses from the list.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE
-                );
+                JOptionPane.showMessageDialog(null, problem, "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
             serverAddress = chosenAddress;
+            portField.setText(portText);
 
             if (rememberCredentials.isSelected()) {
-                File cred = new File (PathConverter.pathConverter("wifiConfig.txt", false));
-                WifiCredentialsFile.write(cred, ssidField.getText(), passwordField.getPassword(), portField.getText(), serverAddress);
+                WifiCredentialsFile.write(savedCred, ssidField.getText(), passwordField.getPassword(), portText, serverAddress);
             }
 
             ssid = ssidField.getText();
             char[] passwordChar = passwordField.getPassword();
             password = new String(passwordChar);
-            port = Integer.parseInt(portField.getText());
+            port = Integer.parseInt(portText);
 
             /* Check For Transmitter */
             try {
