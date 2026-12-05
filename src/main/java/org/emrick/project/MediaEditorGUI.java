@@ -2067,26 +2067,15 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             if (useSavedCred.isSelected()) {
                 File cred = new File (PathConverter.pathConverter("wifiConfig.txt", false));
                 if (cred.exists()) {
-                    // Encryption is not yet implemented for saved WiFi credentials.
-                    BufferedReader bfr = new BufferedReader(new FileReader(cred));
-                    ssidField.setText(bfr.readLine());
-                    StringBuilder pass = new StringBuilder(bfr.readLine());
-                    String[] tmp = pass.toString().split(", ");
-                    pass = new StringBuilder();
-                    for (String s : tmp) {
-                        pass.append(s);
-                    }
-                    passwordField.setText(pass.substring(1, pass.length() - 1));
-                    portField.setText(bfr.readLine());
+                    WifiCredentialsFile.Credentials saved = WifiCredentialsFile.read(cred);
+                    ssidField.setText(saved.ssid());
+                    passwordField.setText(saved.password());
+                    portField.setText(saved.port());
                 }
             }
             if (rememberCredentials.isSelected()) {
                 File cred = new File (PathConverter.pathConverter("wifiConfig.txt", false));
-                BufferedWriter bfw = new BufferedWriter(new FileWriter(cred));
-                String out = ssidField.getText() + "\n" + Arrays.toString(passwordField.getPassword()) + "\n" + portField.getText() + "\n";
-                bfw.write(out);
-                bfw.flush();
-                bfw.close();
+                WifiCredentialsFile.write(cred, ssidField.getText(), passwordField.getPassword(), portField.getText());
             }
 
             ssid = ssidField.getText();

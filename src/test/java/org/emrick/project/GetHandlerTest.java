@@ -1,0 +1,102 @@
+package org.emrick.project;
+
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The programming server's reply to a unit, set up the way MediaEditorGUI.runServer() does it
+ * (GetHandler on "/", one thread per request), but bound to loopback only.
+ */
+class GetHandlerTest {
+    @TempDir
+    Path pktDir;
+
+    private HttpServer server;
+    private final List<Integer> completed = new CopyOnWriteArrayList<>();
+
+    @BeforeEach
+    void startServer() throws IOException {
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 250);
+        server.createContext("/", new GetHandler(pktDir.toString() + "/", completed::add));
+        server.setExecutor(new ServerExecutor());
+        server.start();
+    }
+
+    @AfterEach
+    void stopServer() {
+        server.stop(0);
+    }
+
+    private int port() {
+        return server.getAddress().getPort();
+    }
+
+    @Test
+    void servesTheUnitsFileAndReportsTheId() throws Exception {
+        String show = "Pkt_count: 2\nSize: 0, Strip_id: 5, Set_id: 0, Flags: 3\nSize: 0, Strip_id: 5, Set_id: 1, Flags: 3\n";
+        Files.writeString(pktDir.resolve("5"), show, StandardCharsets.US_ASCII);
+
+        FirmwareHttpClient.Reply r = FirmwareHttpClient.get(port(), "/?id=5");
+
+        assertEquals(200, r.status());
+        assertEquals(show, r.bodyText());
+        assertEquals(String.valueOf(show.length()), r.headers().get("content-length"));
+        assertEquals(List.of(5), completed);
+    }
+
+    @Test
+    void endsEveryLineWithLfIncludingTheLast() throws Exception {
+        Files.writeString(pktDir.resolve("7"), "Pkt_count: 1\r\nSize: 0, Strip_id: 7", StandardCharsets.US_ASCII);
+
+        FirmwareHttpClient.Reply r = FirmwareHttpClient.get(port(), "/?id=7");
+
+        assertEquals(200, r.status());
+        assertEquals("Pkt_count: 1\nSize: 0, Strip_id: 7\n", r.bodyText());
+    }
+
+    @Test
+    void anEmptyFileGivesAnEmptyBody() throws Exception {
+        Files.write(pktDir.resolve("9"), new byte[0]);
+
+        FirmwareHttpClient.Reply r = FirmwareHttpClient.get(port(), "/?id=9");
+
+        assertEquals(200, r.status());
+        assertArrayEquals(new byte[0], r.body());
+        assertEquals(List.of(9), completed);
+    }
+
+    @Test
+    void withoutAQuerySaysTheServerIsRunning() throws Exception {
+        FirmwareHttpClient.Reply r = FirmwareHttpClient.get(port(), "/");
+
+        assertEquals(200, r.status());
+        assertEquals("Server is running", r.bodyText());
+        assertTrue(completed.isEmpty());
+    }
+
+    @Test
+    void aMissingFileGetsNoReplyToday() throws Exception {
+        // Today the handler throws FileNotFoundException, so the unit gets no HTTP reply at all
+        // and Designer does not count it. D1 changes this to a 404.
+        FirmwareHttpClient.Reply r = FirmwareHttpClient.get("127.0.0.1", port(), "/?id=404", 5000);
+
+        assertEquals(-1, r.status());
+        assertTrue(completed.isEmpty());
+    }
+}
