@@ -49,8 +49,10 @@ import java.util.stream.Stream;
  *   --token N             programming token (default: random, as Designer does)
  *   --color R,G,B         verification colour (default 0,255,0)
  *   --resend-ms N         minimum time between broadcasts (default 20000, today's Designer)
- *   --resend-from-start   time the first resend from Designer opening, not from the first
- *                         broadcast (today's behaviour: the first resend comes ~10 s after the first)
+ *   --resend-from-first-broadcast
+ *                         time resends from the first broadcast. Without it the harness copies today's
+ *                         Designer: the first broadcast does not reset the clock, which started when
+ *                         Designer opened, so the first resend comes at the first check (~10 s).
  *   --log FILE            also append the log to this file
  * </pre>
  */
@@ -80,7 +82,7 @@ public final class ProgrammingServerHarness {
             if (!a.startsWith("--")) {
                 throw new IllegalArgumentException("unexpected argument " + a);
             }
-            boolean flag = a.equals("--resend-from-start");
+            boolean flag = a.equals("--resend-from-first-broadcast");
             opt.put(a.substring(2), flag ? "true" : args[++i]);
         }
         System.exit(new ProgrammingServerHarness(opt).run());
@@ -123,7 +125,7 @@ public final class ProgrammingServerHarness {
         server.start();
         log("server listening on " + bind + ":" + port);
 
-        lastRun = opt.containsKey("resend-from-start") ? start : 0;
+        lastRun = 0;  // today: set when Designer opened, long before the server starts
         if (opt.containsKey("transmitter")) {
             setUpBroadcast(port, inPkt.size());
             broadcast("first");
@@ -227,7 +229,10 @@ public final class ProgrammingServerHarness {
         }
         transmitter.closePort();
         broadcasts++;
-        lastRun = System.currentTimeMillis();
+        // Today runServer() does not set lastRun for the first broadcast; resends do
+        if (!why.equals("first") || opt.containsKey("resend-from-first-broadcast")) {
+            lastRun = System.currentTimeMillis();
+        }
         log("BROADCAST #" + broadcasts + " (" + why + ") " + written + "/" + progMessage.length + " bytes");
     }
 
