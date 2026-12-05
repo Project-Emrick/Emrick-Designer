@@ -57,6 +57,7 @@ import java.util.stream.Stream;
  *                         Designer: the first broadcast does not reset the clock, which started when
  *                         Designer opened, so the first resend comes at the first check (~10 s).
  *   --server-delay-ms N   broadcast first and start the server N ms later (a stopped server)
+ *   --reply-delay-ms N    hold every reply back N ms (a busy Designer)
  *   --cut-first N         the first N downloads get half the reply, then the connection drops
  *                         (a server crash mid-download)
  *   --log FILE            also append the log to this file
@@ -128,8 +129,17 @@ public final class ProgrammingServerHarness {
         HttpHandler real = new GetHandler(dir.toString() + "/", this::onRequestComplete);
         int cutFirst = Integer.parseInt(opt.getOrDefault("cut-first", "0"));
         AtomicInteger cuts = new AtomicInteger();
+        long replyDelayMs = Long.parseLong(opt.getOrDefault("reply-delay-ms", "0"));
         HttpHandler handler = exchange -> {
             String query = exchange.getRequestURI().getRawQuery();
+            if (replyDelayMs > 0 && query != null) {
+                // A busy Designer: the reply starts late
+                try {
+                    Thread.sleep(replyDelayMs);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             if (query != null && query.startsWith("id=") && cuts.getAndIncrement() < cutFirst) {
                 // Simulated crash mid-download: promise the whole reply, send half, drop the connection
                 String id = query.substring(3);
