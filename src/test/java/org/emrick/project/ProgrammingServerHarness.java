@@ -1,11 +1,13 @@
 package org.emrick.project;
 
 import com.fazecast.jSerialComm.SerialPort;
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +24,7 @@ import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -53,6 +56,9 @@ import java.util.stream.Stream;
  *                         time resends from the first broadcast. Without it the harness copies today's
  *                         Designer: the first broadcast does not reset the clock, which started when
  *                         Designer opened, so the first resend comes at the first check (~10 s).
+ *   --server-delay-ms N   broadcast first and start the server N ms later (a stopped server)
+ *   --cut-first N         the first N downloads get half the reply, then the connection drops
+ *                         (a server crash mid-download)
  *   --log FILE            also append the log to this file
  * </pre>
  */
@@ -119,15 +125,42 @@ public final class ProgrammingServerHarness {
                 : Arrays.stream(exp.split(",")).map(String::trim).map(Integer::parseInt).collect(Collectors.toCollection(TreeSet::new));
         log("serving " + inPkt.size() + " units from " + pkt.getFileName() + "; waiting for " + expected.size());
 
+        HttpHandler real = new GetHandler(dir.toString() + "/", this::onRequestComplete);
+        int cutFirst = Integer.parseInt(opt.getOrDefault("cut-first", "0"));
+        AtomicInteger cuts = new AtomicInteger();
+        HttpHandler handler = exchange -> {
+            String query = exchange.getRequestURI().getRawQuery();
+            if (query != null && query.startsWith("id=") && cuts.getAndIncrement() < cutFirst) {
+                // Simulated crash mid-download: promise the whole reply, send half, drop the connection
+                String id = query.substring(3);
+                byte[] body = Files.readAllBytes(dir.resolve(id));
+                exchange.sendResponseHeaders(200, body.length);
+                OutputStream os = exchange.getResponseBody();
+                os.write(body, 0, body.length / 2);
+                os.flush();
+                log("CUT id=" + id + " after " + body.length / 2 + " of " + body.length + " bytes");
+                throw new IOException("simulated server crash mid-download");
+            }
+            real.handle(exchange);
+        };
+
+        lastRun = 0;  // today: set when Designer opened, long before the server starts
+        long serverDelayMs = Long.parseLong(opt.getOrDefault("server-delay-ms", "0"));
+        if (opt.containsKey("transmitter")) {
+            setUpBroadcast(port, inPkt.size());
+            if (serverDelayMs > 0) {
+                // Simulates a stopped server: nothing listens on the port until the delay is over
+                broadcast("first");
+                log("server stays off for " + serverDelayMs + " ms");
+                Thread.sleep(serverDelayMs);
+            }
+        }
         HttpServer server = HttpServer.create(new InetSocketAddress(bind, port), 250);
-        server.createContext("/", new GetHandler(dir.toString() + "/", this::onRequestComplete));
+        server.createContext("/", handler);
         server.setExecutor(new ServerExecutor());
         server.start();
         log("server listening on " + bind + ":" + port);
-
-        lastRun = 0;  // today: set when Designer opened, long before the server starts
-        if (opt.containsKey("transmitter")) {
-            setUpBroadcast(port, inPkt.size());
+        if (opt.containsKey("transmitter") && serverDelayMs == 0) {
             broadcast("first");
         }
 
