@@ -33,9 +33,11 @@ import zipfile
 
 PROFILES = {
     # connect: 8 tries x 500 ms in the firmware; first_byte: wait for the reply to start;
+    # first_byte_poll: the firmware checks for the reply every 100 ms, so it notices the first byte
+    # up to 100 ms late, and by then more of the reply has usually arrived;
     # header_gap: how long the header loop tolerates an empty buffer before giving up
-    "today": {"connect_s": 4.0, "first_byte_s": 0.8, "header_gap_s": 0.002},
-    "new":   {"connect_s": 4.0, "first_byte_s": 10.0, "header_gap_s": 2.0},
+    "today": {"connect_s": 4.0, "first_byte_s": 0.8, "first_byte_poll_s": 0.1, "header_gap_s": 0.002},
+    "new":   {"connect_s": 4.0, "first_byte_s": 10.0, "first_byte_poll_s": 0.1, "header_gap_s": 2.0},
 }
 
 
@@ -83,9 +85,14 @@ class Unit:
 
     def _read(self, s, t0, prof):
         a = self.args
-        if not self._wait(s, prof["first_byte_s"]):
-            self.r["reason"] = "no reply within %.1f s" % prof["first_byte_s"]
-            return self.r
+        # Like the firmware: check, sleep first_byte_poll_s, check again, until first_byte_s is used up
+        waited = 0.0
+        while not self._wait(s, 0):
+            if waited >= prof["first_byte_s"]:
+                self.r["reason"] = "no reply within %.1f s" % prof["first_byte_s"]
+                return self.r
+            time.sleep(prof["first_byte_poll_s"])
+            waited += prof["first_byte_poll_s"]
         self.r["t_first_byte"] = time.perf_counter() - t0
         buf = b""
         body = b""
