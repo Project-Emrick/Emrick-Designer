@@ -174,7 +174,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     private int port;
     private int currentID;
     private static int MAX_CONNECTIONS = 50;
-    private long lastRun = System.currentTimeMillis();
+    private ResendSchedule resendSchedule = new ResendSchedule();  // D3
     private int token;
     private Color verificationColor;
     private Timer noRequestTimer;
@@ -2280,6 +2280,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
             System.out.println("Starting Programming Mode");
             serialTransmitter.enterProgMode(ssid, password, port, currentID, token, verificationColor);
+            // D3: resends are timed from this first broadcast
+            resendSchedule = new ResendSchedule();
+            resendSchedule.broadcastSent(System.currentTimeMillis());
 
             noRequestTimer.start();
         } catch (IOException ioe) {
@@ -5675,10 +5678,10 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             }
         }
         if (!allReceived) {
-            if (lastRun + 20000 < System.currentTimeMillis()) {
+            if (resendSchedule.resendDue(System.currentTimeMillis())) {
                 SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
                 serialTransmitter.enterProgMode(ssid, password, port, currentID, token, verificationColor);
-                lastRun = System.currentTimeMillis();
+                resendSchedule.broadcastSent(System.currentTimeMillis());
             }
             noRequestTimer.setDelay(10000);
             noRequestTimer.start();

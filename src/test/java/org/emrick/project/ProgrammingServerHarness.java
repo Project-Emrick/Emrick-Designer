@@ -35,7 +35,7 @@ import java.util.stream.Stream;
  * The server is set up exactly as MediaEditorGUI.runServer() does it (GetHandler on "/", one thread per
  * request, backlog 250). With --transmitter it also sends the programming broadcast through the
  * transmitter and resends it the way MediaEditorGUI.onRequestComplete() does: checked on every served
- * request and every 10 s, resent once --resend-ms has passed since the last one.
+ * request and every 10 s, resent once the ResendSchedule interval has passed since the last broadcast.
  * <p>
  * Run with: gradlew programmingHarness --args="--pkt 'C:/path/show.pkt' --port 9000"
  * (quote values that contain spaces with single quotes). Options:
@@ -52,11 +52,10 @@ import java.util.stream.Stream;
  *                         unset or empty means an open network)
  *   --token N             programming token (default: random, as Designer does)
  *   --color R,G,B         verification colour (default 0,255,0)
- *   --resend-ms N         minimum time between broadcasts (default 20000, today's Designer)
- *   --resend-from-first-broadcast
- *                         time resends from the first broadcast. Without it the harness copies today's
- *                         Designer: the first broadcast does not reset the clock, which started when
- *                         Designer opened, so the first resend comes at the first check (~10 s).
+ *   --resend-ms N         minimum time between broadcasts (default: ResendSchedule's 45000, as Designer)
+ *   --resend-before-d3    resend the way Designer did before D3: every 20 s (unless --resend-ms), and the
+ *                         first broadcast does not start the clock (which started when Designer opened),
+ *                         so the first resend comes at the first check (~10 s)
  *   --server-delay-ms N   broadcast first and start the server N ms later (a stopped server)
  *   --reply-delay-ms N    hold every reply back N ms (a busy Designer)
  *   --header-gap-ms N     send the HTTP headers, then the body N ms later (a reply arriving in pieces)
@@ -75,7 +74,8 @@ public final class ProgrammingServerHarness {
     private final Set<Integer> served = ConcurrentHashMap.newKeySet();
     private Set<Integer> expected;
     private final CountDownLatch done = new CountDownLatch(1);
-    private long lastRun;
+    private ResendSchedule resend;
+    private boolean resendBeforeD3;
     private int broadcasts;
     private SerialPort transmitter;
     private byte[] progMessage;
@@ -91,7 +91,7 @@ public final class ProgrammingServerHarness {
             if (!a.startsWith("--")) {
                 throw new IllegalArgumentException("unexpected argument " + a);
             }
-            boolean flag = a.equals("--resend-from-first-broadcast");
+            boolean flag = a.equals("--resend-before-d3");
             opt.put(a.substring(2), flag ? "true" : args[++i]);
         }
         System.exit(new ProgrammingServerHarness(opt).run());
@@ -177,7 +177,13 @@ public final class ProgrammingServerHarness {
             real.handle(exchange);
         };
 
-        lastRun = 0;  // today: set when Designer opened, long before the server starts
+        resendBeforeD3 = opt.containsKey("resend-before-d3");
+        long resendMs = Long.parseLong(opt.getOrDefault("resend-ms",
+                resendBeforeD3 ? "20000" : String.valueOf(ResendSchedule.RESEND_INTERVAL_MS)));
+        resend = new ResendSchedule(resendMs);
+        if (resendBeforeD3) {
+            resend.broadcastSent(0);  // before D3 the clock started when Designer opened, long before
+        }
         long serverDelayMs = Long.parseLong(opt.getOrDefault("server-delay-ms", "0"));
         if (opt.containsKey("transmitter")) {
             setUpBroadcast(port, inPkt.size());
@@ -235,8 +241,7 @@ public final class ProgrammingServerHarness {
             done.countDown();
             return;
         }
-        long resendMs = Long.parseLong(opt.getOrDefault("resend-ms", "20000"));
-        if (transmitter != null && lastRun + resendMs < System.currentTimeMillis()) {
+        if (transmitter != null && resend.resendDue(System.currentTimeMillis())) {
             broadcast("resend");
         }
     }
@@ -295,9 +300,9 @@ public final class ProgrammingServerHarness {
         }
         transmitter.closePort();
         broadcasts++;
-        // Today runServer() does not set lastRun for the first broadcast; resends do
-        if (!why.equals("first") || opt.containsKey("resend-from-first-broadcast")) {
-            lastRun = System.currentTimeMillis();
+        // Before D3, runServer() did not restart the clock for the first broadcast; resends did
+        if (!why.equals("first") || !resendBeforeD3) {
+            resend.broadcastSent(System.currentTimeMillis());
         }
         log("BROADCAST #" + broadcasts + " (" + why + ") " + written + "/" + progMessage.length + " bytes");
     }
