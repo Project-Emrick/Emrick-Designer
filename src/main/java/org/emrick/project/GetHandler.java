@@ -19,6 +19,7 @@ public class GetHandler implements HttpHandler {
     }
     @Override
     public void handle(HttpExchange exchange) throws IOException {
+        long startNanos = System.nanoTime();   // D10: for the programming log
         Map<String, Object> parameters = new HashMap<String, Object>();
         URI requestedUri = exchange.getRequestURI();
         String query = requestedUri.getRawQuery();
@@ -78,12 +79,20 @@ public class GetHandler implements HttpHandler {
 
         // Content-length is the byte count (it was the character count: equal only for ASCII)
         byte[] body = response.toString().getBytes();
-        exchange.sendResponseHeaders(200, body.length);
-        OutputStream os = exchange.getResponseBody();
-        os.write(body);
-        os.flush();
-        os.close();
+        try {
+            exchange.sendResponseHeaders(200, body.length);
+            OutputStream os = exchange.getResponseBody();
+            os.write(body);
+            os.flush();
+            os.close();
+        } catch (IOException e) {
+            // D10: log a reply that could not be sent (the unit hung up or Wi-Fi dropped), then fail as before
+            ProgrammingLog.log("Show for unit " + id + " from " + remote(exchange) + " NOT sent completely: " + e);
+            throw e;
+        }
+        long ms = (System.nanoTime() - startNanos) / 1_000_000;
         requestCompleteListener.onRequestComplete(Integer.parseInt(id));
+        ProgrammingLog.log("Served unit " + id + " to " + remote(exchange) + ": " + body.length + " bytes in " + ms + " ms");
     }
 
     // D6: "/done?id=N&token=T&packets=P" (show saved) or "/incomplete?..." (download cut short)
@@ -96,6 +105,7 @@ public class GetHandler implements HttpHandler {
             sendNotFound(exchange, "bad report " + exchange.getRequestURI());
             return;
         }
+        ProgrammingLog.log("Report " + exchange.getRequestURI() + " from " + remote(exchange));
         // Record the report before replying: the unit hangs up as soon as it has read the status line,
         // so writing the rest of the reply can fail, and the report must count anyway
         requestCompleteListener.onUnitReport(Integer.parseInt(id), Long.parseLong(token), Integer.parseInt(packets), complete);
@@ -113,12 +123,16 @@ public class GetHandler implements HttpHandler {
     // D1: a unit whose show is missing gets a 404 (it then reports an invalid response) instead of
     // a dropped connection. It is not counted as programmed.
     private void sendNotFound(HttpExchange exchange, String why) throws IOException {
-        System.out.println("Programming server: 404, " + why);
+        ProgrammingLog.log("404 to " + remote(exchange) + ": " + why);
         byte[] body = "No show for this unit".getBytes(StandardCharsets.US_ASCII);
         exchange.sendResponseHeaders(404, body.length);
         OutputStream os = exchange.getResponseBody();
         os.write(body);
         os.close();
+    }
+
+    private static String remote(HttpExchange exchange) {
+        return exchange.getRemoteAddress() == null ? "?" : exchange.getRemoteAddress().getAddress().getHostAddress();
     }
 
     public void parseQuery(String query, Map<String, Object> parameters) {

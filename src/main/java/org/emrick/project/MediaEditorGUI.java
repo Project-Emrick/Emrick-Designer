@@ -1982,6 +1982,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
      * and cleans the filesystem of any files created by the web server
      */
     private void stopServer() {
+        ProgrammingLog.log("Stopped by the user. " + missingSummary());
         server.stop(0);
         noRequestTimer.stop();
         server = null;
@@ -2001,6 +2002,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             f.delete();
         }
         massResetAfterProgramming();
+        ProgrammingLog.end();
     }
 
     /**
@@ -2013,13 +2015,16 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         SerialTransmitter st = hardwareStatusIndicator != null ? hardwareStatusIndicator.getTransmitter() : null;
         if (st == null) {
             writeSysMsg("Programming ended; no transmitter connected for the Mass Reset");
+            ProgrammingLog.log("No transmitter for the Mass Reset");
             return;
         }
         try {
             st.writeToSerialPort("r");
             writeSysMsg("Programming ended: Mass Reset sent");
+            ProgrammingLog.log("Mass Reset sent");
         } catch (Exception e) {
             writeSysMsg("Programming ended; Mass Reset failed: " + e.getMessage());
+            ProgrammingLog.log("Mass Reset FAILED: " + e.getMessage());
         }
     }
 
@@ -2086,7 +2091,12 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         SwingWorker<Void, Void> worker = new SwingWorker<>() {
             @Override
             protected Void doInBackground() {
+                long t0 = System.currentTimeMillis();
+                ProgrammingLog.start("Wi-Fi programming");   // D10
+                ProgrammingLog.log("Building the show: " + footballFieldPanel.drill.ledStrips.size() + " boards");
                 exportPackets(exported);
+                ProgrammingLog.log("Show built in " + (System.currentTimeMillis() - t0) + " ms ("
+                        + exported.length() / 1024 + " KB)");
                 return null;
             }
 
@@ -2106,11 +2116,15 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 }
                 if (cancelled[0]) {
                     writeSysMsg("Wi-Fi programming cancelled");
+                    ProgrammingLog.log("Cancelled while building the show");
+                    ProgrammingLog.end();
                     return;
                 }
                 if (failure != null) {
                     Throwable cause = failure.getCause() != null ? failure.getCause() : failure;
                     cause.printStackTrace();
+                    ProgrammingLog.log("FAILED to build the show: " + cause);
+                    ProgrammingLog.end();
                     WifiProgrammingDialogs.message(frame, "Run Web Server", "Could not build the show",
                             "Building the show for Wi-Fi programming failed: " + cause.getMessage(),
                             WifiProgrammingDialogs.Tone.DANGER);
@@ -2133,6 +2147,10 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         // D9: every step below is a page of one window that slides to the next; dots show the steps
         // (network, token, check token, color, and the firewall if it needs a rule)
         WifiProgrammingDialogs.Wizard wizard = new WifiProgrammingDialogs.Wizard(frame, "Wi-Fi Programming", 4);
+        if (ProgrammingLog.file() == null || !f.getName().equals("tempPkt.pkt")) {
+            ProgrammingLog.start("Wi-Fi programming from " + f.getName());   // D10 (a .pkt file, no export)
+        }
+        boolean started = false;
         try {
             /* WiFi Credentials Input */
             // D4: the dialog opens filled with the saved settings, so what is shown is what is used.
@@ -2165,6 +2183,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 addresses.add(new ServerAddressChooser.Candidate(localHost, 0, "this PC", ServerAddressChooser.Kind.OTHER));
             }
             java.util.Map<String, String> ssidByAdapter = ServerAddressChooser.connectedSsids();
+            ProgrammingLog.log("This PC's addresses: " + addresses + "; Wi-Fi networks joined: " + ssidByAdapter
+                    + "; saved address: " + savedAddress);
             JComboBox<Object> addressBox = new JComboBox<>(addresses.toArray());
             addressBox.setEditable(true);  // an address can also be typed
             final String savedAddressFinal = savedAddress;
@@ -2233,6 +2253,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             char[] passwordChar = passwordField.getPassword();
             password = new String(passwordChar);
             port = Integer.parseInt(portText);
+            ProgrammingLog.log("Settings: SSID \"" + ssid + "\", password " + ProgrammingLog.describePassword(password)
+                    + ", server " + serverAddress + ":" + port + ", remember " + rememberCredentials.isSelected());
 
             // D7: units can't download if Windows Firewall blocks the port; offer to add the rule
             if (!ensureFirewallAllows(port, wizard)) {
@@ -2250,6 +2272,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             } catch (Exception ex) {
                 st1 = null;
             }
+            ProgrammingLog.log("Transmitter: " + (st1 == null ? "none" : st1.getType() + " on " + st1.getPortName()));
             if (st1 == null || !"Transmitter".equals(st1.getType())) {
                 /* Reset Menu Options */
                 stopWebServer.setEnabled(false);
@@ -2272,6 +2295,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
 
             if (tokenChoice != null) {    // User chose
                 token = tokenChoice.token();
+                ProgrammingLog.log("Token " + token + (tokenChoice.fresh() ? " (new)" : " (saved, entered)"));
             } else {    // User cancelled
                 stopWebServer.setEnabled(false);
                 runWebServer.setEnabled(true);
@@ -2378,7 +2402,10 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             wizard.close();   // D9: the programming window takes over from here
 
             /* Create Webserver */
+            ProgrammingLog.log("Verification color " + (verificationColor == null ? "none"
+                    : verificationColor.getRed() + "," + verificationColor.getGreen() + "," + verificationColor.getBlue()));
             server = HttpServer.create(new InetSocketAddress(port), 250);
+            ProgrammingLog.log("Server listening on port " + port);
             writeSysMsg("server started at " + port);
             requestIDs = new HashSet<>();
 
@@ -2394,6 +2421,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 unitIds.add(l.getId());
             }
             programmingProgress = new ProgrammingProgress(token, unitIds, requestIDs, programmingTracker.getAlreadyProgrammedStrips());
+            ProgrammingLog.log("Boards in the show: " + unitIds.size() + "; already programmed with this token: "
+                    + programmingTracker.getAlreadyProgrammedStrips().size());
 
             // D9: the programming window (a finished one from the last session may still be open)
             if (webServerFrame != null) {
@@ -2406,6 +2435,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                         }
                         webServerFrame.dispose();
                     });
+            webServerFrame.setLogFile(ProgrammingLog.file());   // D10
             webServerFrame.setVisible(true);
 
             SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
@@ -2413,15 +2443,33 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             checkServerAddress();
             serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
             webServerFrame.broadcastSent();
+            ProgrammingLog.log("Broadcast 1 sent (units download from " + serverAddress + ":" + port + ")");
+            started = true;
             // D3: resends are timed from this first broadcast
             resendSchedule = new ResendSchedule();
             resendSchedule.broadcastSent(System.currentTimeMillis());
 
             noRequestTimer.start();
         } catch (IOException ioe) {
-            throw new RuntimeException(ioe);
+            // D10: e.g. the port is already in use (another Designer running?). Say so and give the menu back,
+            // instead of an exception that left Run Web Server greyed out.
+            ProgrammingLog.log("FAILED to start the server on port " + port + ": " + ioe);
+            if (server != null) {
+                server.stop(0);
+                server = null;
+            }
+            stopWebServer.setEnabled(false);
+            runWebServer.setEnabled(true);
+            wizard.close();
+            WifiProgrammingDialogs.message(frame, "Run Web Server", "Could not start the server",
+                    "Port " + port + " could not be used (" + ioe.getMessage() + "). Is another copy of Emrick Designer "
+                            + "running? Close it, or choose another port.", WifiProgrammingDialogs.Tone.DANGER);
         } finally {
             wizard.close();   // whichever way this ends, the main window is usable again
+            if (!started) {
+                ProgrammingLog.log("Programming not started");
+                ProgrammingLog.end();
+            }
         }
     }
     //
@@ -5775,18 +5823,22 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     private boolean ensureFirewallAllows(int port, WifiProgrammingDialogs.Wizard wizard) {
         Boolean allowed = FirewallCheck.portAllowed(port);
         writeSysMsg("Firewall check for port " + port + ": " + (allowed == null ? "could not check" : allowed ? "allowed" : "blocked"));
+        ProgrammingLog.log("Firewall check for port " + port + ": " + (allowed == null ? "could not check" : allowed ? "allowed" : "blocked"));
         if (!Boolean.FALSE.equals(allowed)) {
             return true;   // allowed, or could not be checked: carry on as before
         }
         wizard.addPages(1);
         WifiProgrammingDialogs.FirewallChoice choice = wizard.firewall(port);   // D9
+        ProgrammingLog.log("Firewall choice: " + choice);
         if (choice == WifiProgrammingDialogs.FirewallChoice.CANCEL) {
             return false;
         }
         if (choice == WifiProgrammingDialogs.FirewallChoice.ADD_RULE) {
             if (FirewallCheck.addRule(port)) {
                 writeSysMsg("Firewall rule " + FirewallCheck.ruleName(port) + " added");
+                ProgrammingLog.log("Firewall rule " + FirewallCheck.ruleName(port) + " added");
             } else {
+                ProgrammingLog.log("Firewall rule NOT added");
                 wizard.addPages(1);
                 wizard.message("The firewall rule was not added",
                         "Permission was refused, or adding it failed. Units may not be able to download. "
@@ -5794,6 +5846,45 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             }
         }
         return true;
+    }
+
+    /** D10: "T12L (ID 23)" for the log. */
+    private String boardName(int id) {
+        for (LEDStrip l : footballFieldPanel.drill.ledStrips) {
+            if (l.getId() == id) {
+                String label = l.getPerformer() != null && l.getLedConfig() != null ? l.getLabel() : "?";
+                return label + " (ID " + id + ")";
+            }
+        }
+        return "ID " + id + " (not in this show)";
+    }
+
+    /** D10: which boards are not done yet, by state, for the log. */
+    private String missingSummary() {
+        ProgrammingProgress progress = programmingProgress;
+        if (progress == null) {
+            return "";
+        }
+        java.util.List<String> waiting = new ArrayList<>();
+        java.util.List<String> incomplete = new ArrayList<>();
+        java.util.List<String> never = new ArrayList<>();
+        java.util.Set<Integer> previous = programmingTracker != null ? programmingTracker.getAlreadyProgrammedStrips() : java.util.Set.of();
+        for (LEDStrip l : footballFieldPanel.drill.ledStrips) {
+            int id = l.getId();
+            if (previous.contains(id) || requestIDs != null && requestIDs.contains(id)) {
+                continue;
+            }
+            if (progress.incomplete().contains(id)) {
+                incomplete.add(boardName(id));
+            } else if (progress.waiting().contains(id)) {
+                waiting.add(boardName(id));
+            } else {
+                never.add(boardName(id));
+            }
+        }
+        return progress.confirmedCount() + " confirmed this session, " + previous.size() + " already had it; "
+                + "downloading/not confirmed " + waiting.size() + " " + waiting + "; incomplete " + incomplete.size() + " "
+                + incomplete + "; never asked " + never.size() + " " + never;
     }
 
     // D2: before each broadcast, check that the address units are sent still belongs to an active
@@ -5805,7 +5896,8 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 : "Warning: " + serverAddress + " is no longer an address of this PC, so units can't download. "
                   + "Check the network cable or Wi-Fi, then stop and restart programming.";
         if (!active) {
-            System.out.println("WARNING: server address " + serverAddress + " is not on an active network adapter");
+            ProgrammingLog.log("WARNING: server address " + serverAddress + " is not on an active network adapter of this PC: "
+                    + ServerAddressChooser.list());
         }
         ProgrammingTrackerWindow window = webServerFrame;
         if (window != null) {
@@ -5821,6 +5913,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         if (id != -1) {
             // D6: sent, but not yet programmed: the unit confirms after saving
             programmingProgress.served(id);
+            ProgrammingLog.log("Sent show to " + boardName(id) + "; waiting for it to confirm");
             webServerFrame.markDownloading(id);
         }
 
@@ -5837,6 +5930,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             return;
         }
         ProgrammingProgress.Report r = programmingProgress.report(id, reportedToken, complete);
+        ProgrammingLog.log("Report from " + boardName(id) + ": " + (complete ? "done" : "INCOMPLETE") + ", " + packets
+                + " packets, token " + reportedToken + " -> " + r + "  (" + programmingProgress.confirmedCount()
+                + " confirmed this session)");
         switch (r) {
             case CONFIRMED -> {
                 programmingTracker.addCompletedStrip(id);
@@ -5862,6 +5958,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 checkServerAddress();
                 serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
                 webServerFrame.broadcastSent();
+                ProgrammingLog.log("Resend broadcast: " + missingSummary());
                 resendSchedule.broadcastSent(System.currentTimeMillis());
             }
             noRequestTimer.setDelay(10000);
@@ -5870,6 +5967,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             // Every unit confirmed. This usually runs inside the last unit's report, before its reply has
             // been sent, so stop the server (and send the Mass Reset) a moment later: the last units get
             // their replies and finish reading. Programming counts as ended from now on.
+            ProgrammingLog.log("Every board is programmed. Stopping the server in 2 s.");
             HttpServer finishedServer = server;
             stopWebServer.setEnabled(false);
             server = null;
@@ -5880,6 +5978,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 finishedServer.stop(0);
                 runWebServer.setEnabled(true);   // only now: a new server needs the port free
                 massResetAfterProgramming();     // D8
+                ProgrammingLog.end();
             });
             finish.setRepeats(false);
             finish.start();

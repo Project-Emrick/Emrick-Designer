@@ -71,7 +71,12 @@ class GetHandlerGoldenTest {
             assertEquals(200, r.status());
             assertEquals(String.valueOf(r.body().length), r.headers().get("content-length"),
                     "Content-Length must be the body's byte count");
-            assertEquals(List.of(Integer.parseInt(id)), completed);
+            // the handler reports the unit after closing the reply, so the client can finish first
+            long deadline = System.currentTimeMillis() + 2000;
+            while (completed.isEmpty() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(5);
+            }
+            assertEquals(List.of(Integer.parseInt(id)), List.copyOf(completed));
 
             Path expected = expectedDir.resolve(id + ".body");
             if (UPDATE) {

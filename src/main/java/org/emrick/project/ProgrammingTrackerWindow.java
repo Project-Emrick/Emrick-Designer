@@ -91,6 +91,8 @@ public class ProgrammingTrackerWindow extends JFrame {
     private final JPanel warningHolder;
     private final TileGrid grid = new TileGrid();
     private final JButton stopButton = new JButton("Stop programming");
+    private final JButton logButton = new JButton("Open log");   // D10
+    private java.io.File logFile;
     private final Timer clock;
 
     private State filter;   // null: every board
@@ -228,7 +230,14 @@ public class ProgrammingTrackerWindow extends JFrame {
         JPanel footer = new JPanel(new BorderLayout(12, 0));
         footer.setOpaque(false);
         footer.add(hint, BorderLayout.WEST);
-        footer.add(stopButton, BorderLayout.EAST);
+        logButton.setVisible(false);
+        logButton.setToolTipText("This session's programming log, to send when a board won't program");
+        logButton.addActionListener(e -> openLog());
+        JPanel footerButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        footerButtons.setOpaque(false);
+        footerButtons.add(logButton);
+        footerButtons.add(stopButton);
+        footer.add(footerButtons, BorderLayout.EAST);
 
         root.add(header, BorderLayout.NORTH);
         root.add(gridCard, BorderLayout.CENTER);
@@ -267,6 +276,23 @@ public class ProgrammingTrackerWindow extends JFrame {
             addressText = address + ":" + port;
             refreshHeader();
         });
+    }
+
+    /** D10: shows an "Open log" button for this session's programming log. */
+    public void setLogFile(java.io.File file) {
+        onEdt(() -> {
+            logFile = file;
+            logButton.setVisible(file != null);
+        });
+    }
+
+    private void openLog() {
+        try {
+            Desktop.getDesktop().open(logFile);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "The log is at: " + logFile.getAbsolutePath(), "Programming log",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
     }
 
     /** The transmitter just broadcast the programming command (first time or a resend). */

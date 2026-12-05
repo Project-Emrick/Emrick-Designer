@@ -90,6 +90,11 @@ public class SerialTransmitter {
         return sp;
     }
 
+    /** D10: the port's name (e.g. COM5), for the programming log. */
+    public String getPortName() {
+        return sp == null ? "no port" : sp.getSystemPortName();
+    }
+
     public String getType() {
         return type;
     }
