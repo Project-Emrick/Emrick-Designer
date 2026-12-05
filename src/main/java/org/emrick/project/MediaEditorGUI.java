@@ -2001,6 +2001,27 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         if (f.exists()) {
             f.delete();
         }
+        massResetAfterProgramming();
+    }
+
+    /**
+     * D8: when programming ends (stopped, or every unit done), send a Mass Reset so every unit restarts
+     * and leaves any failure colour (magenta, yellow) or waiting state. Units keep their shows. A unit
+     * still downloading doesn't hear it (its radio waits until the download ends). Uses the transmitter
+     * the hardware indicator already has, so no dialog appears if there is none.
+     */
+    private void massResetAfterProgramming() {
+        SerialTransmitter st = hardwareStatusIndicator != null ? hardwareStatusIndicator.getTransmitter() : null;
+        if (st == null) {
+            writeSysMsg("Programming ended; no transmitter connected for the Mass Reset");
+            return;
+        }
+        try {
+            st.writeToSerialPort("r");
+            writeSysMsg("Programming ended: Mass Reset sent");
+        } catch (Exception e) {
+            writeSysMsg("Programming ended; Mass Reset failed: " + e.getMessage());
+        }
     }
 
     /**
@@ -5823,6 +5844,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             server = null;
             requestIDs = null;
             webServerFrame.dispose();
+            massResetAfterProgramming();  // D8
         }
     }
 
