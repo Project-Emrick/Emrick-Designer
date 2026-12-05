@@ -86,3 +86,11 @@ test {
     // test task with JUnit 5
     useJUnitPlatform()
 }
+// Headless Wi-Fi programming server and broadcast for desk/load testing (see ProgrammingServerHarness).
+// gradlew programmingHarness -PharnessArgs="--pkt|C:/path/show.pkt|--port|9000"   (arguments separated by |)
+tasks.register('programmingHarness', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.emrick.project.ProgrammingServerHarness'
+    args = (project.findProperty('harnessArgs') ?: '').toString().split(java.util.regex.Pattern.quote('|')).findAll { !it.isEmpty() }
+    systemProperty 'java.awt.headless', 'true'
+}
