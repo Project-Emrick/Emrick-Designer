@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.File;
 import java.io.FileWriter;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
@@ -58,7 +59,8 @@ import java.util.stream.Stream;
  *                         Designer opened, so the first resend comes at the first check (~10 s).
  *   --server-delay-ms N   broadcast first and start the server N ms later (a stopped server)
  *   --reply-delay-ms N    hold every reply back N ms (a busy Designer)
- *   --cut-first N         the first N downloads get half the reply, then the connection drops
+ *   --header-gap-ms N     send the HTTP headers, then the body N ms later (a reply arriving in pieces)
+ *   --cut-first N        the first N downloads get half the reply, then the connection drops
  *                         (a server crash mid-download)
  *   --log FILE            also append the log to this file
  * </pre>
@@ -130,6 +132,7 @@ public final class ProgrammingServerHarness {
         int cutFirst = Integer.parseInt(opt.getOrDefault("cut-first", "0"));
         AtomicInteger cuts = new AtomicInteger();
         long replyDelayMs = Long.parseLong(opt.getOrDefault("reply-delay-ms", "0"));
+        long headerGapMs = Long.parseLong(opt.getOrDefault("header-gap-ms", "0"));
         HttpHandler handler = exchange -> {
             String query = exchange.getRequestURI().getRawQuery();
             if (replyDelayMs > 0 && query != null) {
@@ -150,6 +153,26 @@ public final class ProgrammingServerHarness {
                 os.flush();
                 log("CUT id=" + id + " after " + body.length / 2 + " of " + body.length + " bytes");
                 throw new IOException("simulated server crash mid-download");
+            }
+            if (headerGapMs > 0 && query != null) {
+                // A busy Designer or network: the HTTP headers go out, the body follows headerGapMs later
+                OutputStream original = exchange.getResponseBody();
+                exchange.setStreams(null, new FilterOutputStream(original) {
+                    private boolean first = true;
+
+                    @Override
+                    public void write(byte[] b, int off, int len) throws IOException {
+                        if (first) {
+                            first = false;
+                            try {
+                                Thread.sleep(headerGapMs);
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            }
+                        }
+                        out.write(b, off, len);
+                    }
+                });
             }
             real.handle(exchange);
         };
