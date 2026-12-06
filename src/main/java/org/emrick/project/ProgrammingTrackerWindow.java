@@ -50,11 +50,62 @@ public class ProgrammingTrackerWindow extends JFrame {
         }
     }
 
+    /**
+     * OD3: the words the window uses. Programming (the default, unchanged) or a firmware update over Wi-Fi.
+     * The states and their colors are the same: blue = done this session, green = already had it.
+     */
+    static final class Wording {
+        final String windowTitle;
+        final String running;       // status pill while running
+        final String doneWord;      // "programmed": "12 of 40 boards programmed"
+        final String stopText;
+        final String[] titles;      // by State.ordinal()
+        final String[] meanings;
+
+        private Wording(String windowTitle, String running, String doneWord, String stopText, String[] titles, String[] meanings) {
+            this.windowTitle = windowTitle;
+            this.running = running;
+            this.doneWord = doneWord;
+            this.stopText = stopText;
+            this.titles = titles;
+            this.meanings = meanings;
+        }
+
+        String title(State s) {
+            return titles[s.ordinal()];
+        }
+
+        String meaning(State s) {
+            return meanings[s.ordinal()];
+        }
+
+        static final Wording PROGRAMMING;
+        static {
+            String[] t = new String[State.values().length];
+            String[] m = new String[State.values().length];
+            for (State s : State.values()) {
+                t[s.ordinal()] = s.title;
+                m[s.ordinal()] = s.meaning;
+            }
+            PROGRAMMING = new Wording("Wi-Fi Programming", "Programming", "programmed", "Stop programming", t, m);
+        }
+
+        static final Wording FIRMWARE = new Wording("Firmware Update", "Updating", "up to date", "Stop update",
+                new String[] {"Not yet", "Updating", "Failed", "Updated", "Already up to date"},
+                new String[] {
+                        "Hasn't asked for the firmware yet",
+                        "Firmware sent; waiting for the board to restart on it and confirm",
+                        "The last try failed (see below); the board tries again on the next broadcast, up to 3 times",
+                        "Restarted on the new firmware and confirmed it",
+                        "Already runs this firmware"});
+    }
+
     private static final class Board {
         final int id;
         final String label;
         State state;
         long since;
+        String note;   // OD3: extra detail for the tooltip (why a firmware update failed, ...)
 
         Board(int id, String label, State state, long since) {
             this.id = id;
@@ -90,7 +141,9 @@ public class ProgrammingTrackerWindow extends JFrame {
     private final JLabel showing = new MutedLabel();
     private final JPanel warningHolder;
     private final TileGrid grid = new TileGrid();
-    private final JButton stopButton = new JButton("Stop programming");
+    private final JButton stopButton = new JButton();
+    private final Wording wording;
+    private String version = "";   // OD3: firmware being sent, shown in the header
     private final JButton logButton = new JButton("Open log");   // D10
     private java.io.File logFile;
     private final Timer clock;
@@ -99,7 +152,23 @@ public class ProgrammingTrackerWindow extends JFrame {
 
     public ProgrammingTrackerWindow(Component owner, String ssid, List<LEDStrip> strips, Set<Integer> previouslyProgrammed,
                                     Runnable stopAction) {
-        super("Wi-Fi Programming");
+        this(owner, ssid, strips, previouslyProgrammed, stopAction, Wording.PROGRAMMING);
+    }
+
+    /** OD3: the same window for a firmware update: boards already on {@code version} start green. */
+    public static ProgrammingTrackerWindow forFirmwareUpdate(Component owner, String ssid, List<LEDStrip> strips,
+                                                             Set<Integer> alreadyCurrent, String version, Runnable stopAction) {
+        ProgrammingTrackerWindow w = new ProgrammingTrackerWindow(owner, ssid, strips, alreadyCurrent, stopAction, Wording.FIRMWARE);
+        w.version = version == null ? "" : version;
+        w.refreshAll();
+        return w;
+    }
+
+    private ProgrammingTrackerWindow(Component owner, String ssid, List<LEDStrip> strips, Set<Integer> previouslyProgrammed,
+                                     Runnable stopAction, Wording wording) {
+        super(wording.windowTitle);
+        this.wording = wording;
+        stopButton.setText(wording.stopText);
         setIconImage(Icons.loadToolkitImage("/images/icon.png"));
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
 
@@ -115,7 +184,7 @@ public class ProgrammingTrackerWindow extends JFrame {
         root.setBorder(new EmptyBorder(16, 18, 14, 18));
 
         // ---- header: title and status, network, timing
-        JLabel title = new JLabel("Wi-Fi Programming");
+        JLabel title = new JLabel(wording.windowTitle);
         title.setFont(baseFont().deriveFont(Font.BOLD, baseFont().getSize2D() + 6f));
         JPanel titleRow = new JPanel(new BorderLayout(12, 0));
         titleRow.setOpaque(false);
@@ -315,6 +384,46 @@ public class ProgrammingTrackerWindow extends JFrame {
         set(id, State.CONFIRMED);
     }
 
+    /** OD3: a board already had it (green), e.g. a unit that reports it already runs the firmware. */
+    public void markPrevious(int id) {
+        set(id, State.PREVIOUS);
+    }
+
+    /** OD3: a line of detail in the board's tooltip ("try 2 of 3 failed: cut-off"); null clears it. */
+    public void setNote(int id, String note) {
+        onEdt(() -> {
+            Board b = byId.get(id);
+            if (b != null) {
+                b.note = note;
+                grid.repaint();
+            }
+        });
+    }
+
+    /** OD3: a unit that isn't in the open show (or no show is open) asked: give it a tile. */
+    public void addBoard(int id, String label) {
+        onEdt(() -> {
+            if (byId.containsKey(id)) {
+                return;
+            }
+            Board b = new Board(id, label == null || label.isBlank() ? "#" + id : label, State.WAITING, System.currentTimeMillis());
+            boards.add(b);
+            byId.put(id, b);
+            grid.tileSize = null;   // a longer label may need wider tiles
+            refreshAll();
+        });
+    }
+
+    /** OD3: every board is up to date (or already had it). */
+    public boolean allDone() {
+        for (Board b : new ArrayList<>(boards)) {
+            if (!b.state.done()) {
+                return false;
+            }
+        }
+        return !boards.isEmpty();
+    }
+
     /** Every board is done and the server is stopping: keep the window up to show it, until closed. */
     public void markFinished() {
         onEdt(() -> {
@@ -356,8 +465,9 @@ public class ProgrammingTrackerWindow extends JFrame {
             return true;
         }
         int answer = JOptionPane.showConfirmDialog(this,
-                open + (open == 1 ? " board is" : " boards are") + " not programmed yet.\nStop programming anyway?",
-                "Stop programming", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                open + (open == 1 ? " board is" : " boards are") + " not " + wording.doneWord + " yet.\n"
+                        + wording.stopText + " anyway?",
+                wording.stopText, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         return answer == JOptionPane.YES_OPTION;
     }
 
@@ -376,7 +486,7 @@ public class ProgrammingTrackerWindow extends JFrame {
     private void refreshAll() {
         int total = boards.size();
         int done = count(State.CONFIRMED) + count(State.PREVIOUS);
-        bigCount.setText(done + " of " + total + " boards programmed");
+        bigCount.setText(done + " of " + total + " boards " + wording.doneWord);
         percent.setText(total == 0 ? "" : (done * 100 / total) + "%");
         allChip.setCount(total);
         for (Map.Entry<State, StatChip> e : chips.entrySet()) {
@@ -394,11 +504,12 @@ public class ProgrammingTrackerWindow extends JFrame {
         } else if (!addressOk) {
             ((Pill) statusPill).set("Units can't reach this PC", State.INCOMPLETE);
         } else if (problems) {
-            ((Pill) statusPill).set("Programming" + DOT + "retries pending", State.DOWNLOADING);
+            ((Pill) statusPill).set(wording.running + DOT + "retries pending", State.DOWNLOADING);
         } else {
-            ((Pill) statusPill).set("Programming", State.DOWNLOADING);
+            ((Pill) statusPill).set(wording.running, State.DOWNLOADING);
         }
-        String network = ssid.isEmpty() ? "" : "Network " + ssid;
+        String network = (version.isEmpty() ? "" : "Firmware " + version + (ssid.isEmpty() ? "" : DOT))
+                + (ssid.isEmpty() ? "" : "Network " + ssid);
         subtitle.setText(addressText.isEmpty() ? network
                 : (network.isEmpty() ? "" : network + DOT) + "Units download from " + addressText);
         warning.setText("<html><b>Units can't download: " + addressText + " is no longer an address of this PC.</b><br>"
@@ -596,7 +707,7 @@ public class ProgrammingTrackerWindow extends JFrame {
             setBorderPainted(false);
             setFocusPainted(false);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setToolTipText(state == null ? "Show every board" : state.meaning);
+            setToolTipText(state == null ? "Show every board" : wording.meaning(state));
             addActionListener(e -> {
                 filter = state;
                 grid.refilter();
@@ -604,7 +715,11 @@ public class ProgrammingTrackerWindow extends JFrame {
             Font f = baseFont();
             FontMetrics big = getFontMetrics(f.deriveFont(Font.BOLD, f.getSize2D() + 6f));
             FontMetrics small = getFontMetrics(f);
-            setPreferredSize(new Dimension(small.stringWidth("Already had it") + 40,
+            int widest = small.stringWidth("All boards");
+            for (State s : State.values()) {
+                widest = Math.max(widest, small.stringWidth(wording.title(s)));
+            }
+            setPreferredSize(new Dimension(widest + 40,
                     big.getHeight() + small.getHeight() + 20));
         }
 
@@ -645,7 +760,7 @@ public class ProgrammingTrackerWindow extends JFrame {
             g2.drawString(String.valueOf(count), pad, y + bm.getAscent());
             g2.setFont(f);
             g2.setColor(mutedColor());
-            g2.drawString(state == null ? "All boards" : state.title, pad, y + bm.getHeight() + sm.getAscent());
+            g2.drawString(state == null ? "All boards" : wording.title(state), pad, y + bm.getHeight() + sm.getAscent());
             g2.dispose();
         }
     }
@@ -755,7 +870,9 @@ public class ProgrammingTrackerWindow extends JFrame {
             String when = b.state == State.WAITING || b.state == State.PREVIOUS ? ""
                     : " (" + agoText(System.currentTimeMillis() - b.since) + ")";
             return "<html><b>" + escape(b.label) + "</b> &nbsp;&middot;&nbsp; board ID " + b.id
-                    + "<br>" + b.state.title + when + "<br><span style='color:gray'>" + b.state.meaning + "</span></html>";
+                    + "<br>" + wording.title(b.state) + when
+                    + (b.note == null || b.note.isEmpty() ? "" : "<br>" + escape(b.note))
+                    + "<br><span style='color:gray'>" + wording.meaning(b.state) + "</span></html>";
         }
 
         @Override
