@@ -314,6 +314,29 @@ public class SerialTransmitter {
         sp.closePort();
     }
 
+    /**
+     * OD2: tells units to update to firmware {@code commit}, downloading it from serverAddress:port. The
+     * transmitter (command 'u', OT1) broadcasts FIRMWARE_UPDATE. The password is not printed.
+     */
+    public synchronized void sendFirmwareUpdate(String serverAddress, String ssid, String password, int port, long token, String commit) {
+        System.out.println("Firmware update broadcast: " + commit + ", units download from " + serverAddress + ":" + port);
+        sp.clearRTS();
+        sp.clearDTR();
+        try {
+            Thread.sleep(250);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!sp.openPort()) {
+            System.out.println("Port is busy");
+        }
+        String str = "u" + serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + token + "\n" + commit + "\n";
+        byte[] out = str.getBytes();
+        writeFully(sp, out);
+        drainOutput(sp, out.length);
+        sp.closePort();
+    }
+
     public void writeToSerialPort(String str) {
         sp.clearRTS();
         sp.clearDTR();

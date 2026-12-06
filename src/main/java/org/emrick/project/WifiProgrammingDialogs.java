@@ -341,6 +341,14 @@ final class WifiProgrammingDialogs {
             return r == Boolean.TRUE ? chosen[0] : null;
         }
 
+        /** A page with Cancel and {@code okText}. False if cancelled. (OD2: which firmware will be sent.) */
+        boolean confirm(String heading, String text, Tone tone, String okText) {
+            Page page = new Page(heading, text, tone);
+            page.button("Cancel", CANCEL, false);
+            page.button(okText, Boolean.TRUE, true);
+            return show(page, true) == Boolean.TRUE;
+        }
+
         /** A message with an OK button. The caller decides what happens next (carry on, or close). */
         void message(String heading, String text, Tone tone) {
             Page page = new Page(heading, text, tone);

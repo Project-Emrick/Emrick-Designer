@@ -1012,6 +1012,24 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         stopWebServer = new JMenuItem("Stop Web Server");
         runMenu.add(runWebServer);
         runMenu.add(stopWebServer);
+        // OD2: firmware update over Wi-Fi (FirmwareUpdateSession has the whole flow)
+        runMenu.addSeparator();
+        JMenuItem updateFirmwareItem = new JMenuItem("Update Firmware over Wi-Fi");
+        runMenu.add(updateFirmwareItem);
+        updateFirmwareItem.addActionListener(e -> FirmwareUpdateSession.start(new FirmwareUpdateSession.Host() {
+            public JFrame frame() { return frame; }
+            public java.util.List<LEDStrip> strips() {
+                return footballFieldPanel != null && footballFieldPanel.drill != null
+                        ? footballFieldPanel.drill.ledStrips : new ArrayList<>();
+            }
+            public SerialTransmitter transmitter() {
+                return hardwareStatusIndicator != null ? hardwareStatusIndicator.getTransmitter() : comPortPrompt("Transmitter");
+            }
+            public boolean firewallAllows(int p, WifiProgrammingDialogs.Wizard wizard) { return ensureFirewallAllows(p, wizard); }
+            public boolean programmingRunning() { return server != null; }
+            public void sysMsg(String text) { writeSysMsg(text); }
+            public void massReset() { massResetAfterProgramming(); }
+        }));
 
         // Update Visual Status Of Server Menu Items
         if (server == null) {
@@ -1022,6 +1040,11 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
 
         // Option Action Listeners
         runWebServer.addActionListener(e -> {
+            if (FirmwareUpdateSession.isRunning()) {   // OD2: same port
+                WifiProgrammingDialogs.message(frame, "Run Web Server", "A firmware update is running",
+                        "Stop the firmware update first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
+                return;
+            }
             runWebServer.setEnabled(false);
             stopWebServer.setEnabled(true);
             runServer("");
