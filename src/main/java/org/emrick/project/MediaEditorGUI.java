@@ -4890,13 +4890,36 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                     }
                 }
             }
-            updateTimelinePanel();
+            refreshTimelineForSelection();
         }
     }
 
     @Override
     public void onPerformerDeselect() {
-        updateTimelinePanel();
+        refreshTimelineForSelection();
+    }
+
+    private boolean timelineRefreshPending;
+
+    /**
+     * Refreshes the timeline after the selection changes. With "Show All Effects" on, the timeline lists every
+     * effect in the show whatever is selected, so there is nothing to refresh: rebuilding it regenerated every
+     * effect in the show, twice per click (deselect, then select), and made clicking a performer take over half
+     * a second on a full show. Edits refresh the timeline themselves. A click's deselect and select are merged
+     * into one rebuild.
+     */
+    private void refreshTimelineForSelection() {
+        if (showAllEffects && timelineGUI != null) {
+            return;
+        }
+        if (timelineRefreshPending) {
+            return;
+        }
+        timelineRefreshPending = true;
+        SwingUtilities.invokeLater(() -> {
+            timelineRefreshPending = false;
+            updateTimelinePanel();
+        });
     }
 
     //////////////////////////// Timeline Listeners //////////////////////////
