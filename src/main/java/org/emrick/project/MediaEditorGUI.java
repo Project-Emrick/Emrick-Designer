@@ -518,8 +518,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 "Missing resource: /images/field/Cover.png"
             ));
 
-            footballFieldBackground.setSurfaceImage(surface);
-            footballFieldBackground.setFloorCoverImage(cover);
+            emrickSurface = surface;
+            emrickCover = cover;
+            applyFieldBackground(FieldBackgroundPreference.get());
         } catch (IOException | NullPointerException ioe) {
             throw new RuntimeException(ioe);
         }
@@ -939,6 +940,21 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             footballFieldBackground.repaint();
         });
         viewMenu.add(toggleSurfaceImage);
+
+        // Field background: Emrick Designer's, or Purdue's field. Saved per Windows user.
+        JMenu backgroundMenu = new JMenu("Field Background");
+        ButtonGroup backgroundGroup = new ButtonGroup();
+        for (FieldBackgroundPreference.Choice choice : FieldBackgroundPreference.Choice.values()) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(choice.title);
+            item.setSelected(choice == FieldBackgroundPreference.get());
+            item.addActionListener(e -> {
+                FieldBackgroundPreference.set(choice);
+                applyFieldBackground(choice);
+            });
+            backgroundGroup.add(item);
+            backgroundMenu.add(item);
+        }
+        viewMenu.add(backgroundMenu);
         JCheckBoxMenuItem toggleShowLabels = new JCheckBoxMenuItem("Show Drill IDs");
         toggleShowLabels.setState(false);
         toggleShowLabels.addActionListener(e -> {
@@ -4979,6 +4995,40 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     }
 
     ////////////////////////// Effect Listeners //////////////////////////
+
+    private BufferedImage emrickSurface;
+    private BufferedImage emrickCover;
+    private BufferedImage purdueSurface;
+
+    /**
+     * Shows the chosen field background. The Purdue picture is already in Designer's field frame
+     * (tools/field-backgrounds/make_purdue_surface.py), so performers stand on the same lines as before;
+     * it has its own end zones, so Emrick's floor cover isn't drawn over it.
+     */
+    private void applyFieldBackground(FieldBackgroundPreference.Choice choice) {
+        if (choice == FieldBackgroundPreference.Choice.PURDUE) {
+            if (purdueSurface == null) {
+                try (java.io.InputStream in = getClass().getResourceAsStream("/images/field/PurdueSurface.jpg")) {
+                    purdueSurface = in == null ? null : ImageIO.read(in);
+                } catch (IOException e) {
+                    purdueSurface = null;
+                }
+            }
+            if (purdueSurface != null) {
+                footballFieldBackground.setSurfaceImage(purdueSurface);
+                footballFieldBackground.setFloorCoverImage(null);
+            } else {
+                System.out.println("Purdue field background missing; using Emrick Designer's");
+                choice = FieldBackgroundPreference.Choice.EMRICK;
+            }
+        }
+        if (choice == FieldBackgroundPreference.Choice.EMRICK) {
+            footballFieldBackground.setSurfaceImage(emrickSurface);
+            footballFieldBackground.setFloorCoverImage(emrickCover);
+        }
+        footballFieldBackground.justResized = true;
+        footballFieldBackground.repaint();
+    }
 
     @Override
     public void onResizeBackground() {
