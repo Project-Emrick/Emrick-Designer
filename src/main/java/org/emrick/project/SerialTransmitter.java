@@ -90,6 +90,11 @@ public class SerialTransmitter {
         return sp;
     }
 
+    /** D10: the port's name (e.g. COM5), for the programming log. */
+    public String getPortName() {
+        return sp == null ? "no port" : sp.getSystemPortName();
+    }
+
     public String getType() {
         return type;
     }
@@ -277,7 +282,18 @@ public class SerialTransmitter {
         sp.closePort();
     }
 
+    /** Sends the programming packet with what Windows reports as this PC's address (before D2). */
     public synchronized void enterProgMode(String ssid, String password, int port, int id, long token, Color verificationColor) {
+        try {
+            enterProgMode(InetAddress.getLocalHost().getHostAddress(), ssid, password, port, id, token, verificationColor);
+        } catch (UnknownHostException uhe) {
+            throw new RuntimeException(uhe);
+        }
+    }
+
+    /** D2: sends the programming packet telling units to download from serverAddress. */
+    public synchronized void enterProgMode(String serverAddress, String ssid, String password, int port, int id, long token, Color verificationColor) {
+        System.out.println("Programming broadcast: units download from " + serverAddress + ":" + port);
         sp.clearRTS();
         sp.clearDTR();
         try {
@@ -289,13 +305,32 @@ public class SerialTransmitter {
             System.out.println("Port is busy");
         }
         String str = "p";
-        try {
-            str += InetAddress.getLocalHost().getHostAddress() + "\n" + ssid + "\n" + password + "\n" + port + "\n" + id + "\n"
-                    + token + "\n" + verificationColor.getRed() + "\n" + verificationColor.getGreen() + "\n" + verificationColor.getBlue() + "\n";
-        } catch (UnknownHostException uhe) {
-            throw new RuntimeException(uhe);
-        }
+        str += serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + id + "\n"
+                + token + "\n" + verificationColor.getRed() + "\n" + verificationColor.getGreen() + "\n" + verificationColor.getBlue() + "\n";
         //System.out.println(str.replaceAll("\n", ","));
+        byte[] out = str.getBytes();
+        writeFully(sp, out);
+        drainOutput(sp, out.length);
+        sp.closePort();
+    }
+
+    /**
+     * OD2: tells units to update to firmware {@code commit}, downloading it from serverAddress:port. The
+     * transmitter (command 'u', OT1) broadcasts FIRMWARE_UPDATE. The password is not printed.
+     */
+    public synchronized void sendFirmwareUpdate(String serverAddress, String ssid, String password, int port, long token, String commit) {
+        System.out.println("Firmware update broadcast: " + commit + ", units download from " + serverAddress + ":" + port);
+        sp.clearRTS();
+        sp.clearDTR();
+        try {
+            Thread.sleep(250);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!sp.openPort()) {
+            System.out.println("Port is busy");
+        }
+        String str = "u" + serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + token + "\n" + commit + "\n";
         byte[] out = str.getBytes();
         writeFully(sp, out);
         drainOutput(sp, out.length);

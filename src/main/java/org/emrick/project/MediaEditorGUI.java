@@ -174,7 +174,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     private int port;
     private int currentID;
     private static int MAX_CONNECTIONS = 50;
-    private long lastRun = System.currentTimeMillis();
+    private ResendSchedule resendSchedule = new ResendSchedule();  // D3
+    private String serverAddress;          // D2: the address units are told to download from
+    private ProgrammingProgress programmingProgress;  // D6: which units have confirmed
     private int token;
     private Color verificationColor;
     private Timer noRequestTimer;
@@ -182,8 +184,6 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     private JMenuItem runWebServer;
     private JMenuItem stopWebServer;
     private ProgrammingTracker programmingTracker;
-    private JProgressBar programmingProgressBar;
-    JLabel programmingProgressLabel = new JLabel();
 
     // Flow viewer
     private JMenuItem runShowItem;
@@ -208,7 +208,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     private JMenuItem developerModeItem;
     private SerialTransmitter previewReceiver; // Cached Receiver connection during a hardware effect-preview session
     private Timer previewSequenceTimer; // Schedules multi-segment preview packets (e.g. Wave, Ripple)
-    JFrame webServerFrame;
+    ProgrammingTrackerWindow webServerFrame;   // D9: the Wi-Fi programming window
     
     
 
@@ -518,8 +518,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 "Missing resource: /images/field/Cover.png"
             ));
 
-            footballFieldBackground.setSurfaceImage(surface);
-            footballFieldBackground.setFloorCoverImage(cover);
+            emrickSurface = surface;
+            emrickCover = cover;
+            applyFieldBackground(FieldBackgroundPreference.get());
         } catch (IOException | NullPointerException ioe) {
             throw new RuntimeException(ioe);
         }
@@ -939,6 +940,21 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             footballFieldBackground.repaint();
         });
         viewMenu.add(toggleSurfaceImage);
+
+        // Field background: Emrick Designer's, or Purdue's field. Saved per Windows user.
+        JMenu backgroundMenu = new JMenu("Field Background");
+        ButtonGroup backgroundGroup = new ButtonGroup();
+        for (FieldBackgroundPreference.Choice choice : FieldBackgroundPreference.Choice.values()) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(choice.title);
+            item.setSelected(choice == FieldBackgroundPreference.get());
+            item.addActionListener(e -> {
+                FieldBackgroundPreference.set(choice);
+                applyFieldBackground(choice);
+            });
+            backgroundGroup.add(item);
+            backgroundMenu.add(item);
+        }
+        viewMenu.add(backgroundMenu);
         JCheckBoxMenuItem toggleShowLabels = new JCheckBoxMenuItem("Show Drill IDs");
         toggleShowLabels.setState(false);
         toggleShowLabels.addActionListener(e -> {
@@ -996,6 +1012,24 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         stopWebServer = new JMenuItem("Stop Web Server");
         runMenu.add(runWebServer);
         runMenu.add(stopWebServer);
+        // OD2: firmware update over Wi-Fi (FirmwareUpdateSession has the whole flow)
+        runMenu.addSeparator();
+        JMenuItem updateFirmwareItem = new JMenuItem("Update Firmware over Wi-Fi");
+        runMenu.add(updateFirmwareItem);
+        updateFirmwareItem.addActionListener(e -> FirmwareUpdateSession.start(new FirmwareUpdateSession.Host() {
+            public JFrame frame() { return frame; }
+            public java.util.List<LEDStrip> strips() {
+                return footballFieldPanel != null && footballFieldPanel.drill != null
+                        ? footballFieldPanel.drill.ledStrips : new ArrayList<>();
+            }
+            public SerialTransmitter transmitter() {
+                return hardwareStatusIndicator != null ? hardwareStatusIndicator.getTransmitter() : comPortPrompt("Transmitter");
+            }
+            public boolean firewallAllows(int p, WifiProgrammingDialogs.Wizard wizard) { return ensureFirewallAllows(p, wizard); }
+            public boolean programmingRunning() { return server != null; }
+            public void sysMsg(String text) { writeSysMsg(text); }
+            public void massReset() { massResetAfterProgramming(); }
+        }));
 
         // Update Visual Status Of Server Menu Items
         if (server == null) {
@@ -1006,6 +1040,11 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
 
         // Option Action Listeners
         runWebServer.addActionListener(e -> {
+            if (FirmwareUpdateSession.isRunning()) {   // OD2: same port
+                WifiProgrammingDialogs.message(frame, "Run Web Server", "A firmware update is running",
+                        "Stop the firmware update first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
+                return;
+            }
             runWebServer.setEnabled(false);
             stopWebServer.setEnabled(true);
             runServer("");
@@ -1982,10 +2021,12 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
      * and cleans the filesystem of any files created by the web server
      */
     private void stopServer() {
+        ProgrammingLog.log("Stopped by the user. " + missingSummary());
         server.stop(0);
         noRequestTimer.stop();
         server = null;
         requestIDs = null;
+        programmingProgress = null;
         stopWebServer.setEnabled(false);
         runWebServer.setEnabled(true);
 
@@ -1998,6 +2039,31 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         File f = new File(PathConverter.pathConverter("tempPkt.pkt", false));
         if (f.exists()) {
             f.delete();
+        }
+        massResetAfterProgramming();
+        ProgrammingLog.end();
+    }
+
+    /**
+     * D8: when programming ends (stopped, or every unit done), send a Mass Reset so every unit restarts
+     * and leaves any failure colour (magenta, yellow) or waiting state. Units keep their shows. A unit
+     * still downloading doesn't hear it (its radio waits until the download ends). Uses the transmitter
+     * the hardware indicator already has, so no dialog appears if there is none.
+     */
+    private void massResetAfterProgramming() {
+        SerialTransmitter st = hardwareStatusIndicator != null ? hardwareStatusIndicator.getTransmitter() : null;
+        if (st == null) {
+            writeSysMsg("Programming ended; no transmitter connected for the Mass Reset");
+            ProgrammingLog.log("No transmitter for the Mass Reset");
+            return;
+        }
+        try {
+            st.writeToSerialPort("r");
+            writeSysMsg("Programming ended: Mass Reset sent");
+            ProgrammingLog.log("Mass Reset sent");
+        } catch (Exception e) {
+            writeSysMsg("Programming ended; Mass Reset failed: " + e.getMessage());
+            ProgrammingLog.log("Mass Reset FAILED: " + e.getMessage());
         }
     }
 
@@ -2031,98 +2097,231 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             }
             else{ //there is a project open
                 if (path.isEmpty()) {
-                    f = new File(PathConverter.pathConverter("tempPkt.pkt", false));
-                    exportPackets(f);
+                    // D9: building every board's show can take a long time on a big project. Do it off the
+                    // Swing thread, behind a progress window, then carry on in startServerWithShow.
+                    File exported = new File(PathConverter.pathConverter("tempPkt.pkt", false));
+                    exportShowThenStartServer(exported);
+                    return;
                 } else {
                     f = new File(path);
                 }
             }
+            startServerWithShow(f);
+        } catch (RuntimeException e) {
+            stopWebServer.setEnabled(false);
+            runWebServer.setEnabled(true);
+            throw e;
+        }
+    }
 
+    /** D9: exports the open project's show for Wi-Fi programming with a progress window, then starts the server. */
+    private void exportShowThenStartServer(File exported) {
+        final ThemedLoadingDialog loading = new ThemedLoadingDialog(
+                frame,
+                "Run Web Server",
+                "WIRELESS PROGRAMMING",
+                "Building the show...",
+                "Building each board's show from the open project. Large shows can take a while.",
+                "The Wi-Fi settings open as soon as this is done."
+        );
+        // Cancel can't stop the export threads part way, so it lets the export finish, then doesn't start.
+        // Run Web Server stays disabled until then, so a second start can't overlap it.
+        final boolean[] cancelled = {false};
+        SwingWorker<Void, Void> worker = new SwingWorker<>() {
+            @Override
+            protected Void doInBackground() {
+                long t0 = System.currentTimeMillis();
+                ProgrammingLog.start("Wi-Fi programming");   // D10
+                ProgrammingLog.log("Building the show: " + footballFieldPanel.drill.ledStrips.size() + " boards");
+                exportPackets(exported);
+                ProgrammingLog.log("Show built in " + (System.currentTimeMillis() - t0) + " ms ("
+                        + exported.length() / 1024 + " KB)");
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                loading.dispose();
+                Exception failure = null;
+                try {
+                    get();
+                } catch (Exception ex) {
+                    failure = ex;
+                }
+                if (cancelled[0] || failure != null) {
+                    exported.delete();
+                    stopWebServer.setEnabled(false);
+                    runWebServer.setEnabled(true);
+                }
+                if (cancelled[0]) {
+                    writeSysMsg("Wi-Fi programming cancelled");
+                    ProgrammingLog.log("Cancelled while building the show");
+                    ProgrammingLog.end();
+                    return;
+                }
+                if (failure != null) {
+                    Throwable cause = failure.getCause() != null ? failure.getCause() : failure;
+                    cause.printStackTrace();
+                    ProgrammingLog.log("FAILED to build the show: " + cause);
+                    ProgrammingLog.end();
+                    WifiProgrammingDialogs.message(frame, "Run Web Server", "Could not build the show",
+                            "Building the show for Wi-Fi programming failed: " + cause.getMessage(),
+                            WifiProgrammingDialogs.Tone.DANGER);
+                    return;
+                }
+                // after the progress window's modal loop has ended
+                SwingUtilities.invokeLater(() -> startServerWithShow(exported));
+            }
+        };
+        loading.setCancelAction(() -> {
+            cancelled[0] = true;
+            writeSysMsg("Cancelling Wi-Fi programming once the show is built...");
+        });
+        worker.execute();
+        loading.setVisible(true);   // modal until the export is done or cancelled
+    }
+
+    /** The rest of starting Wi-Fi programming, once the show file {@code f} exists. */
+    private void startServerWithShow(File f) {
+        // D9: every step below is a page of one window that slides to the next; dots show the steps
+        // (network, token, check token, color, and the firewall if it needs a rule)
+        WifiProgrammingDialogs.Wizard wizard = new WifiProgrammingDialogs.Wizard(frame, "Wi-Fi Programming", 4);
+        if (ProgrammingLog.file() == null || !f.getName().equals("tempPkt.pkt")) {
+            ProgrammingLog.start("Wi-Fi programming from " + f.getName());   // D10 (a .pkt file, no export)
+        }
+        boolean started = false;
+        try {
             /* WiFi Credentials Input */
+            // D4: the dialog opens filled with the saved settings, so what is shown is what is used.
+            // One checkbox saves what is in the dialog for next time.
             JTextField ssidField = new JTextField();
             JPasswordField passwordField = new JPasswordField();
             JTextField portField = new JTextField("8080");
-            JCheckBox useSavedCred = new JCheckBox("Use Saved Credentials");
-            useSavedCred.setSelected(true);
-            JCheckBox rememberCredentials = new JCheckBox("Remember Credentials");
+            JCheckBox rememberCredentials = new JCheckBox("Remember these settings");
+            rememberCredentials.setSelected(true);
 
-            Object[] inputs = {
-                    new JLabel("WiFi SSID:"), ssidField,
-                    new JLabel("WiFi Password:"), passwordField,
-                    new JLabel("Server Port:"), portField,
-                    useSavedCred, rememberCredentials
+            File savedCred = new File(PathConverter.pathConverter("wifiConfig.txt", false));
+            String savedAddress = null;
+            if (savedCred.exists()) {
+                try {
+                    WifiCredentialsFile.Credentials saved = WifiCredentialsFile.read(savedCred);
+                    if (saved.ssid() != null) ssidField.setText(saved.ssid());
+                    if (saved.password() != null) passwordField.setText(saved.password());
+                    if (saved.port() != null && !saved.port().isBlank()) portField.setText(saved.port().trim());
+                    savedAddress = saved.serverAddress();
+                } catch (Exception ex) {
+                    System.out.println("Could not read saved Wi-Fi settings: " + ex);
+                }
+            }
+
+            // D2: the address of this PC that units download from, pre-selected by ServerAddressChooser.
+            // It follows the SSID field until an address is picked by hand.
+            java.util.List<ServerAddressChooser.Candidate> addresses = ServerAddressChooser.list();
+            String localHost = ServerAddressChooser.localHost();
+            if (addresses.isEmpty() && localHost != null) {
+                addresses.add(new ServerAddressChooser.Candidate(localHost, 0, "this PC", ServerAddressChooser.Kind.OTHER));
+            }
+            java.util.Map<String, String> ssidByAdapter = ServerAddressChooser.connectedSsids();
+            ProgrammingLog.log("This PC's addresses: " + addresses + "; Wi-Fi networks joined: " + ssidByAdapter
+                    + "; saved address: " + savedAddress);
+            JComboBox<Object> addressBox = new JComboBox<>(addresses.toArray());
+            addressBox.setEditable(true);  // an address can also be typed
+            final String savedAddressFinal = savedAddress;
+            final boolean[] pickedByHand = {false};
+            final boolean[] selecting = {false};
+            Runnable preselectAddress = () -> {
+                if (pickedByHand[0]) {
+                    return;
+                }
+                ServerAddressChooser.Candidate pick = ServerAddressChooser.preselect(
+                        addresses, savedAddressFinal, localHost, ssidField.getText(), ssidByAdapter);
+                if (pick != null) {
+                    selecting[0] = true;
+                    addressBox.setSelectedItem(pick);
+                    selecting[0] = false;
+                }
             };
+            preselectAddress.run();
+            addressBox.addActionListener(e -> {
+                if (!selecting[0]) {
+                    pickedByHand[0] = true;
+                }
+            });
+            ssidField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                public void insertUpdate(javax.swing.event.DocumentEvent e) { preselectAddress.run(); }
+                public void removeUpdate(javax.swing.event.DocumentEvent e) { preselectAddress.run(); }
+                public void changedUpdate(javax.swing.event.DocumentEvent e) { preselectAddress.run(); }
+            });
 
-            int option = 0;
+            // D9: the same fields and checks; a problem is shown in the dialog, which stays open to fix it
+            final String[] chosen = new String[2];   // address, port
+            java.util.function.Supplier<String> validate = () -> {
+                Object addressItem = addressBox.getEditor().getItem();
+                if (addressItem == null || addressItem.toString().isBlank()) {
+                    addressItem = addressBox.getSelectedItem();
+                }
+                String chosenAddress = addressItem == null ? "" : addressItem.toString().trim().split("\\s+")[0];
+                String portText = portField.getText().trim();
+                if (!chosenAddress.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+                    return "\"" + chosenAddress + "\" is not a server address. Pick one of this PC's addresses from the list.";
+                } else if (!portText.matches("\\d{1,5}") || Integer.parseInt(portText) < 1 || Integer.parseInt(portText) > 65535) {
+                    return "\"" + portText + "\" is not a port number (1 to 65535).";
+                } else if (ssidField.getText().isBlank()) {
+                    return "Enter the Wi-Fi network (SSID) the units should join.";
+                }
+                chosen[0] = chosenAddress;
+                chosen[1] = portText;
+                return null;
+            };
+            if (!wizard.network(ssidField, passwordField, portField, addressBox, rememberCredentials, validate)) {
+                stopWebServer.setEnabled(false);
+                runWebServer.setEnabled(true);
+                deleteDirectory(f);
+                return;
+            }
+            String chosenAddress = chosen[0];
+            String portText = chosen[1];
+            serverAddress = chosenAddress;
+            portField.setText(portText);
 
+            if (rememberCredentials.isSelected()) {
+                WifiCredentialsFile.write(savedCred, ssidField.getText(), passwordField.getPassword(), portText, serverAddress);
+            }
 
-            option = JOptionPane.showConfirmDialog(null, inputs, "Enter WiFi Credentials", JOptionPane.OK_CANCEL_OPTION);
-            if (option != JOptionPane.OK_OPTION) {
+            ssid = ssidField.getText();
+            char[] passwordChar = passwordField.getPassword();
+            password = new String(passwordChar);
+            port = Integer.parseInt(portText);
+            ProgrammingLog.log("Settings: SSID \"" + ssid + "\", password " + ProgrammingLog.describePassword(password)
+                    + ", server " + serverAddress + ":" + port + ", remember " + rememberCredentials.isSelected());
+
+            // D7: units can't download if Windows Firewall blocks the port; offer to add the rule
+            if (!ensureFirewallAllows(port, wizard)) {
                 stopWebServer.setEnabled(false);
                 runWebServer.setEnabled(true);
                 deleteDirectory(f);
                 return;
             }
 
-            if (useSavedCred.isSelected()) {
-                File cred = new File (PathConverter.pathConverter("wifiConfig.txt", false));
-                if (cred.exists()) {
-                    // Encryption is not yet implemented for saved WiFi credentials.
-                    BufferedReader bfr = new BufferedReader(new FileReader(cred));
-                    ssidField.setText(bfr.readLine());
-                    StringBuilder pass = new StringBuilder(bfr.readLine());
-                    String[] tmp = pass.toString().split(", ");
-                    pass = new StringBuilder();
-                    for (String s : tmp) {
-                        pass.append(s);
-                    }
-                    passwordField.setText(pass.substring(1, pass.length() - 1));
-                    portField.setText(bfr.readLine());
-                }
-            }
-            if (rememberCredentials.isSelected()) {
-                File cred = new File (PathConverter.pathConverter("wifiConfig.txt", false));
-                BufferedWriter bfw = new BufferedWriter(new FileWriter(cred));
-                String out = ssidField.getText() + "\n" + Arrays.toString(passwordField.getPassword()) + "\n" + portField.getText() + "\n";
-                bfw.write(out);
-                bfw.flush();
-                bfw.close();
-            }
-
-            ssid = ssidField.getText();
-            char[] passwordChar = passwordField.getPassword();
-            password = new String(passwordChar);
-            port = Integer.parseInt(portField.getText());
-
             /* Check For Transmitter */
+            // D9: asked of the hardware indicator directly, so a missing transmitter gives one message, not two
+            SerialTransmitter st1 = null;
             try {
-                SerialTransmitter st1 = comPortPrompt("Transmitter");
-                if (!st1.getType().equals("Transmitter")) {
-                    /* Reset Menu Options */
-                    stopWebServer.setEnabled(false);
-                    runWebServer.setEnabled(true);
-                    deleteDirectory(f);
-
-                    JOptionPane.showMessageDialog(
-                            null,
-                            "Receiver Detected, Please plug in a transmitter.",
-                            "Error",
-                            JOptionPane.ERROR_MESSAGE
-                    );
-                    return;
-                }
+                st1 = hardwareStatusIndicator != null ? hardwareStatusIndicator.getTransmitter() : comPortPrompt("Transmitter");
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(
-                        null,
-                        "Please plug a transmitter board in before proceeding.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE
-                );
-
+                st1 = null;
+            }
+            ProgrammingLog.log("Transmitter: " + (st1 == null ? "none" : st1.getType() + " on " + st1.getPortName()));
+            if (st1 == null || !"Transmitter".equals(st1.getType())) {
                 /* Reset Menu Options */
                 stopWebServer.setEnabled(false);
                 runWebServer.setEnabled(true);
                 deleteDirectory(f);
+                if (st1 == null) {
+                    wizard.message("No transmitter", "Plug in a transmitter and try again.", WifiProgrammingDialogs.Tone.DANGER);
+                } else {
+                    wizard.message("That board is a receiver", "Plug in a transmitter and try again.", WifiProgrammingDialogs.Tone.DANGER);
+                }
                 return;
             }
 
@@ -2130,17 +2329,13 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             Unzip.unzip(f.getAbsolutePath(), PathConverter.pathConverter("tmp/", false));
 
             /* Entering / Generating a New Token */
-            String input = JOptionPane.showInputDialog(null, "Enter verification token (leave blank for new token)\n\nDon't use this feature to program more than 200 units");
+            // D9: blank for a new token (made here, as before) or a saved one, then a page to check it
+            WifiProgrammingDialogs.TokenChoice tokenChoice = wizard.token(() -> new Random().nextInt(0, Integer.MAX_VALUE));
 
-            if (input != null) {    // User input something
-                if (input.isEmpty()) {  // New Token Generation
-                    Random r = new Random();
-                    token = r.nextInt(0, Integer.MAX_VALUE);
-                    JOptionPane.showMessageDialog(null, new JTextArea("The token for this show is: " + token + "\n Save this token in case some boards are not programmed"));
-                } else {
-                    token = Integer.parseInt(input);
-                }
-            } else {    // User didn't input anything + closed box
+            if (tokenChoice != null) {    // User chose
+                token = tokenChoice.token();
+                ProgrammingLog.log("Token " + token + (tokenChoice.fresh() ? " (new)" : " (saved, entered)"));
+            } else {    // User cancelled
                 stopWebServer.setEnabled(false);
                 runWebServer.setEnabled(true);
                 deleteDirectory(f);
@@ -2169,7 +2364,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 }
 
                 // Get User Entered Verification Color
-                verificationColor = JColorChooser.showDialog(this, "Select verification color", Color.WHITE);
+                verificationColor = wizard.verificationColor(Color.WHITE);   // D9
                 if (verificationColor == null) {
                     stopWebServer.setEnabled(false);
                     runWebServer.setEnabled(true);
@@ -2212,7 +2407,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                             }
                         } else { // Token Didn't Match
                             // Get a New Verification Color Since Token is Different:
-                            verificationColor = JColorChooser.showDialog(this, "Select verification color", Color.WHITE);
+                            verificationColor = wizard.verificationColor(Color.WHITE);   // D9
                             if (verificationColor == null) {
                                 stopWebServer.setEnabled(false);
                                 runWebServer.setEnabled(true);
@@ -2243,8 +2438,13 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 }
             }
 
+            wizard.close();   // D9: the programming window takes over from here
+
             /* Create Webserver */
+            ProgrammingLog.log("Verification color " + (verificationColor == null ? "none"
+                    : verificationColor.getRed() + "," + verificationColor.getGreen() + "," + verificationColor.getBlue()));
             server = HttpServer.create(new InetSocketAddress(port), 250);
+            ProgrammingLog.log("Server listening on port " + port);
             writeSysMsg("server started at " + port);
             requestIDs = new HashSet<>();
 
@@ -2252,68 +2452,66 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             server.setExecutor(new ServerExecutor());
             server.start();
 
-            webServerFrame = new JFrame("Board Programming Tracker");
-            webServerFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-            webServerFrame.setSize(800, 600);
-            webServerFrame.setIconImage(Icons.loadToolkitImage("/images/icon.png"));
-            // webServerFrame.setIconImage(Toolkit.getDefaultToolkit().getImage(PathConverter.pathConverter("res/images/icon.png", true)));
-
             /* Create a new Private Class Instance of Programming Tracker */
-            programmingTracker = new ProgrammingTracker(footballFieldPanel.drill.ledStrips, requestIDs);
+            programmingTracker = new ProgrammingTracker(requestIDs);
+            // D6: units count as programmed when they confirm, not when they are served
+            java.util.List<Integer> unitIds = new ArrayList<>();
+            for (LEDStrip l : footballFieldPanel.drill.ledStrips) {
+                unitIds.add(l.getId());
+            }
+            programmingProgress = new ProgrammingProgress(token, unitIds, requestIDs, programmingTracker.getAlreadyProgrammedStrips());
+            ProgrammingLog.log("Boards in the show: " + unitIds.size() + "; already programmed with this token: "
+                    + programmingTracker.getAlreadyProgrammedStrips().size());
 
-            /* Create the Pane of All Board Labels */
-            JScrollPane scrollPane = new JScrollPane(programmingTracker);
-            JPanel fullPanel = new JPanel();
-            fullPanel.setLayout(new BoxLayout(fullPanel, BoxLayout.Y_AXIS));
-            fullPanel.add(scrollPane);
-
-            /* Create a Progess Bar */
-            programmingProgressBar = new JProgressBar(0, footballFieldPanel.drill.ledStrips.size());
-            programmingProgressBar.setValue(requestIDs.size());
-            programmingProgressBar.setStringPainted(false); // We'll show summary separately
-            programmingProgressBar.setPreferredSize(new Dimension(300, 20));
-            //fullPanel.add(programmingProgressBar);
-
-            /* Add a Descriptive Label */
-            updateProgressLabel(programmingProgressLabel, requestIDs, programmingTracker.getAlreadyProgrammedStrips(), footballFieldPanel.drill.ledStrips.size());
-
-            fullPanel.add(programmingProgressLabel);
-            webServerFrame.add(fullPanel);
-            webServerFrame.addWindowListener(new WindowAdapter() {
-                @Override
-                public void windowClosing(WindowEvent e) {
-                    stopServer();
-                    super.windowClosing(e);
-                }
-            });
+            // D9: the programming window (a finished one from the last session may still be open)
+            if (webServerFrame != null) {
+                webServerFrame.dispose();
+            }
+            webServerFrame = new ProgrammingTrackerWindow(frame, ssid, footballFieldPanel.drill.ledStrips,
+                    programmingTracker.getAlreadyProgrammedStrips(), () -> {
+                        if (server != null) {
+                            stopServer();
+                        }
+                        webServerFrame.dispose();
+                    });
+            webServerFrame.setLogFile(ProgrammingLog.file());   // D10
             webServerFrame.setVisible(true);
 
             SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
             System.out.println("Starting Programming Mode");
-            serialTransmitter.enterProgMode(ssid, password, port, currentID, token, verificationColor);
+            checkServerAddress();
+            serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
+            webServerFrame.broadcastSent();
+            ProgrammingLog.log("Broadcast 1 sent (units download from " + serverAddress + ":" + port + ")");
+            started = true;
+            // D3: resends are timed from this first broadcast
+            resendSchedule = new ResendSchedule();
+            resendSchedule.broadcastSent(System.currentTimeMillis());
 
             noRequestTimer.start();
         } catch (IOException ioe) {
-            throw new RuntimeException(ioe);
+            // D10: e.g. the port is already in use (another Designer running?). Say so and give the menu back,
+            // instead of an exception that left Run Web Server greyed out.
+            ProgrammingLog.log("FAILED to start the server on port " + port + ": " + ioe);
+            if (server != null) {
+                server.stop(0);
+                server = null;
+            }
+            stopWebServer.setEnabled(false);
+            runWebServer.setEnabled(true);
+            wizard.close();
+            WifiProgrammingDialogs.message(frame, "Run Web Server", "Could not start the server",
+                    "Port " + port + " could not be used (" + ioe.getMessage() + "). Is another copy of Emrick Designer "
+                            + "running? Close it, or choose another port.", WifiProgrammingDialogs.Tone.DANGER);
+        } finally {
+            wizard.close();   // whichever way this ends, the main window is usable again
+            if (!started) {
+                ProgrammingLog.log("Programming not started");
+                ProgrammingLog.end();
+            }
         }
     }
     //
-
-    private void updateProgressLabel(JLabel label, java.util.Set<Integer> newlyProgrammed, java.util.Set<Integer> previouslyProgrammed, int totalBoards) {
-        int totalCompleted = newlyProgrammed.size() + previouslyProgrammed.size();
-        StringBuilder sb = new StringBuilder("<html>");
-        sb.append("<b>Previously Programmed:</b> ").append(previouslyProgrammed.size()).append("<br>");
-        sb.append("<b>Newly Programmed:</b> ").append(newlyProgrammed.size()).append("<br>");
-        sb.append("<b>Total Boards:</b> ").append(totalCompleted).append(" / ").append(totalBoards);
-        sb.append("</html>");
-        label.setText(sb.toString());
-
-        /* Handle Font Color For Light / Dark Mode */
-        Color foreground = UIManager.getLookAndFeel() instanceof FlatDarkLaf
-                ? Color.WHITE
-                : Color.BLACK;
-        label.setForeground(foreground);
-    }
 
     /**
      * Loads a new .emrick file to the viewport to be edited.
@@ -4731,13 +4929,36 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                     }
                 }
             }
-            updateTimelinePanel();
+            refreshTimelineForSelection();
         }
     }
 
     @Override
     public void onPerformerDeselect() {
-        updateTimelinePanel();
+        refreshTimelineForSelection();
+    }
+
+    private boolean timelineRefreshPending;
+
+    /**
+     * Refreshes the timeline after the selection changes. With "Show All Effects" on, the timeline lists every
+     * effect in the show whatever is selected, so there is nothing to refresh: rebuilding it regenerated every
+     * effect in the show, twice per click (deselect, then select), and made clicking a performer take over half
+     * a second on a full show. Edits refresh the timeline themselves. A click's deselect and select are merged
+     * into one rebuild.
+     */
+    private void refreshTimelineForSelection() {
+        if (showAllEffects && timelineGUI != null) {
+            return;
+        }
+        if (timelineRefreshPending) {
+            return;
+        }
+        timelineRefreshPending = true;
+        SwingUtilities.invokeLater(() -> {
+            timelineRefreshPending = false;
+            updateTimelinePanel();
+        });
     }
 
     //////////////////////////// Timeline Listeners //////////////////////////
@@ -4797,6 +5018,40 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     }
 
     ////////////////////////// Effect Listeners //////////////////////////
+
+    private BufferedImage emrickSurface;
+    private BufferedImage emrickCover;
+    private BufferedImage purdueSurface;
+
+    /**
+     * Shows the chosen field background. The Purdue picture is already in Designer's field frame
+     * (tools/field-backgrounds/make_purdue_surface.py), so performers stand on the same lines as before;
+     * it has its own end zones, so Emrick's floor cover isn't drawn over it.
+     */
+    private void applyFieldBackground(FieldBackgroundPreference.Choice choice) {
+        if (choice == FieldBackgroundPreference.Choice.PURDUE) {
+            if (purdueSurface == null) {
+                try (java.io.InputStream in = getClass().getResourceAsStream("/images/field/PurdueSurface.jpg")) {
+                    purdueSurface = in == null ? null : ImageIO.read(in);
+                } catch (IOException e) {
+                    purdueSurface = null;
+                }
+            }
+            if (purdueSurface != null) {
+                footballFieldBackground.setSurfaceImage(purdueSurface);
+                footballFieldBackground.setFloorCoverImage(null);
+            } else {
+                System.out.println("Purdue field background missing; using Emrick Designer's");
+                choice = FieldBackgroundPreference.Choice.EMRICK;
+            }
+        }
+        if (choice == FieldBackgroundPreference.Choice.EMRICK) {
+            footballFieldBackground.setSurfaceImage(emrickSurface);
+            footballFieldBackground.setFloorCoverImage(emrickCover);
+        }
+        footballFieldBackground.justResized = true;
+        footballFieldBackground.repaint();
+    }
 
     @Override
     public void onResizeBackground() {
@@ -5657,49 +5912,172 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         }
     }
 
+    /**
+     * D7: checks that Windows Firewall lets units connect on this port and, if not, offers to add an
+     * inbound rule (Windows asks for administrator permission). Returns false only if the user cancels.
+     */
+    private boolean ensureFirewallAllows(int port, WifiProgrammingDialogs.Wizard wizard) {
+        Boolean allowed = FirewallCheck.portAllowed(port);
+        writeSysMsg("Firewall check for port " + port + ": " + (allowed == null ? "could not check" : allowed ? "allowed" : "blocked"));
+        ProgrammingLog.log("Firewall check for port " + port + ": " + (allowed == null ? "could not check" : allowed ? "allowed" : "blocked"));
+        if (!Boolean.FALSE.equals(allowed)) {
+            return true;   // allowed, or could not be checked: carry on as before
+        }
+        wizard.addPages(1);
+        WifiProgrammingDialogs.FirewallChoice choice = wizard.firewall(port);   // D9
+        ProgrammingLog.log("Firewall choice: " + choice);
+        if (choice == WifiProgrammingDialogs.FirewallChoice.CANCEL) {
+            return false;
+        }
+        if (choice == WifiProgrammingDialogs.FirewallChoice.ADD_RULE) {
+            if (FirewallCheck.addRule(port)) {
+                writeSysMsg("Firewall rule " + FirewallCheck.ruleName(port) + " added");
+                ProgrammingLog.log("Firewall rule " + FirewallCheck.ruleName(port) + " added");
+            } else {
+                ProgrammingLog.log("Firewall rule NOT added");
+                wizard.addPages(1);
+                wizard.message("The firewall rule was not added",
+                        "Permission was refused, or adding it failed. Units may not be able to download. "
+                                + "Programming will start anyway.", WifiProgrammingDialogs.Tone.WARNING);
+            }
+        }
+        return true;
+    }
+
+    /** D10: "T12L (ID 23)" for the log. */
+    private String boardName(int id) {
+        for (LEDStrip l : footballFieldPanel.drill.ledStrips) {
+            if (l.getId() == id) {
+                String label = l.getPerformer() != null && l.getLedConfig() != null ? l.getLabel() : "?";
+                return label + " (ID " + id + ")";
+            }
+        }
+        return "ID " + id + " (not in this show)";
+    }
+
+    /** D10: which boards are not done yet, by state, for the log. */
+    private String missingSummary() {
+        ProgrammingProgress progress = programmingProgress;
+        if (progress == null) {
+            return "";
+        }
+        java.util.List<String> waiting = new ArrayList<>();
+        java.util.List<String> incomplete = new ArrayList<>();
+        java.util.List<String> never = new ArrayList<>();
+        java.util.Set<Integer> previous = programmingTracker != null ? programmingTracker.getAlreadyProgrammedStrips() : java.util.Set.of();
+        for (LEDStrip l : footballFieldPanel.drill.ledStrips) {
+            int id = l.getId();
+            if (previous.contains(id) || requestIDs != null && requestIDs.contains(id)) {
+                continue;
+            }
+            if (progress.incomplete().contains(id)) {
+                incomplete.add(boardName(id));
+            } else if (progress.waiting().contains(id)) {
+                waiting.add(boardName(id));
+            } else {
+                never.add(boardName(id));
+            }
+        }
+        return progress.confirmedCount() + " confirmed this session, " + previous.size() + " already had it; "
+                + "downloading/not confirmed " + waiting.size() + " " + waiting + "; incomplete " + incomplete.size() + " "
+                + incomplete + "; never asked " + never.size() + " " + never;
+    }
+
+    // D2: before each broadcast, check that the address units are sent still belongs to an active
+    // adapter of this PC (a cable unplugged or Wi-Fi moved to another network), and show it
+    private void checkServerAddress() {
+        boolean active = ServerAddressChooser.isActive(serverAddress);
+        String text = active
+                ? "Units download from " + serverAddress + ":" + port
+                : "Warning: " + serverAddress + " is no longer an address of this PC, so units can't download. "
+                  + "Check the network cable or Wi-Fi, then stop and restart programming.";
+        if (!active) {
+            ProgrammingLog.log("WARNING: server address " + serverAddress + " is not on an active network adapter of this PC: "
+                    + ServerAddressChooser.list());
+        }
+        ProgrammingTrackerWindow window = webServerFrame;
+        if (window != null) {
+            window.setServerAddress(serverAddress, port, active);
+        }
+    }
+
     @Override
     public synchronized void onRequestComplete(int id) {
+        if (server == null || programmingProgress == null) {
+            return;   // programming already ended
+        }
         if (id != -1) {
-            requestIDs.add(id);
-            programmingProgressBar.setValue(requestIDs.size());
-            programmingProgressBar.setString(programmingProgressBar.getValue() + "/" + programmingProgressBar.getMaximum());
-            programmingProgressBar.setStringPainted(true);
-
-            programmingTracker.addCompletedStrip(id);
-            programmingTracker.revalidate();
-            programmingTracker.repaint();
-
-            updateProgressLabel(programmingProgressLabel, requestIDs, programmingTracker.getAlreadyProgrammedStrips(), footballFieldPanel.drill.ledStrips.size());
+            // D6: sent, but not yet programmed: the unit confirms after saving
+            programmingProgress.served(id);
+            ProgrammingLog.log("Sent show to " + boardName(id) + "; waiting for it to confirm");
+            webServerFrame.markDownloading(id);
         }
 
         int highestID = footballFieldPanel.drill.ledStrips.size() - 1;
         if (currentID <= highestID) {
             currentID++;
         }
-        noRequestTimer.stop();
+        checkProgrammingProgress();
+    }
 
-        boolean allReceived = true;
-        for (LEDStrip l : footballFieldPanel.drill.ledStrips) {
-            if (!requestIDs.contains(l.getId())) {
-                allReceived = false;
-                break;
-            }
+    @Override
+    public synchronized void onUnitReport(int id, long reportedToken, int packets, boolean complete) {
+        if (server == null || programmingProgress == null) {
+            return;
         }
-        if (!allReceived) {
-            if (lastRun + 20000 < System.currentTimeMillis()) {
+        ProgrammingProgress.Report r = programmingProgress.report(id, reportedToken, complete);
+        ProgrammingLog.log("Report from " + boardName(id) + ": " + (complete ? "done" : "INCOMPLETE") + ", " + packets
+                + " packets, token " + reportedToken + " -> " + r + "  (" + programmingProgress.confirmedCount()
+                + " confirmed this session)");
+        switch (r) {
+            case CONFIRMED -> {
+                programmingTracker.addCompletedStrip(id);
+                webServerFrame.markConfirmed(id);
+            }
+            case INCOMPLETE -> {
+                writeSysMsg("Unit " + id + ": download incomplete (" + packets + " packets); it retries on the next resend");
+                webServerFrame.markIncomplete(id);
+            }
+            case WRONG_TOKEN -> writeSysMsg("Ignored a report from unit " + id + " with another token (" + reportedToken + ")");
+            case UNKNOWN_UNIT -> writeSysMsg("Ignored a report from unit " + id + ", which is not in this show");
+            default -> { }
+        }
+        checkProgrammingProgress();
+    }
+
+    // Resend if units are still missing and it's time; finish when every unit has confirmed (D6)
+    private void checkProgrammingProgress() {
+        noRequestTimer.stop();
+        if (!programmingProgress.allDone()) {
+            if (resendSchedule.resendDue(System.currentTimeMillis())) {
                 SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
-                serialTransmitter.enterProgMode(ssid, password, port, currentID, token, verificationColor);
-                lastRun = System.currentTimeMillis();
+                checkServerAddress();
+                serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
+                webServerFrame.broadcastSent();
+                ProgrammingLog.log("Resend broadcast: " + missingSummary());
+                resendSchedule.broadcastSent(System.currentTimeMillis());
             }
             noRequestTimer.setDelay(10000);
             noRequestTimer.start();
         } else {
-            server.stop(0);
-            runWebServer.setEnabled(true);
+            // Every unit confirmed. This usually runs inside the last unit's report, before its reply has
+            // been sent, so stop the server (and send the Mass Reset) a moment later: the last units get
+            // their replies and finish reading. Programming counts as ended from now on.
+            ProgrammingLog.log("Every board is programmed. Stopping the server in 2 s.");
+            HttpServer finishedServer = server;
             stopWebServer.setEnabled(false);
             server = null;
             requestIDs = null;
-            webServerFrame.dispose();
+            programmingProgress = null;
+            webServerFrame.markFinished();   // D9: stays open showing the result until closed
+            javax.swing.Timer finish = new javax.swing.Timer(2000, e -> {
+                finishedServer.stop(0);
+                runWebServer.setEnabled(true);   // only now: a new server needs the port free
+                massResetAfterProgramming();     // D8
+                ProgrammingLog.end();
+            });
+            finish.setRepeats(false);
+            finish.start();
         }
     }
 
@@ -6227,38 +6605,19 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     }
 
     /**
-     * Object used to track the progress of programming led strips using the web server
+     * Which boards are already programmed with this show (programmedBoards.txt, kept per token), so a
+     * second session after a stop only waits for the rest. The window is ProgrammingTrackerWindow (D9).
      */
-    private class ProgrammingTracker extends JPanel {
-        private ArrayList<LEDStrip> allStrips;
+    private class ProgrammingTracker {
         private HashSet<Integer> completedStrips;
         private HashSet<Integer> alreadyProgrammedStrips = new HashSet<>();
-        private ArrayList<ProgrammableItem> items;
-        private boolean painting = false;
         private File completedStripsFile;
 
-        public ProgrammingTracker(ArrayList<LEDStrip> allStrips, HashSet<Integer> completedStrips) {
-            this.allStrips = allStrips;
+        public ProgrammingTracker(HashSet<Integer> completedStrips) {
             this.completedStrips = completedStrips;
-            this.items = new ArrayList<>();
             this.completedStripsFile = new File(PathConverter.pathConverter("programmedBoards.txt", false));
 
             loadCompletedStrips();
-
-            this.setLayout(new GridLayout(20, allStrips.size() / 20 + 1));
-
-            for (LEDStrip l : allStrips) {
-                ProgrammableItem item = new ProgrammableItem(l);
-                if (alreadyProgrammedStrips.contains(l.getId())) {
-                    item.setAlreadyProgrammed(true);
-                }
-                items.add(item);
-                this.add(item);
-            }
-
-            for (Integer l : completedStrips) {
-                setItemCompleted(l);
-            }
         }
 
         private void loadCompletedStrips() {
@@ -6317,8 +6676,6 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             if (alreadyProgrammedStrips.contains(ledStripId)) {
                 return;
             }
-            setItemCompleted(ledStripId);
-
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(completedStripsFile, true))) {
                 writer.write(String.valueOf(ledStripId));
                 writer.newLine();
@@ -6326,80 +6683,10 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                 System.out.println("Error writing to programmedBoards.txt");
                 e.printStackTrace();
             }
-
-            if (!painting) {
-                painting = true;
-                repaint();
-            }
-        }
-
-        private void setItemCompleted(Integer ledStripId) {
-            for (ProgrammableItem item : items) {
-                if (item.getLedStrip().getId() == ledStripId) {
-                    item.setProgrammed(true);
-                    item.setAlreadyProgrammed(false); // override green with blue
-                }
-            }
         }
 
         public java.util.Set<Integer> getAlreadyProgrammedStrips() {
             return new HashSet<>(alreadyProgrammedStrips);
-        }
-
-        @Override
-        public void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            painting = false;
-        }
-
-        private class ProgrammableItem extends JPanel {
-            private LEDStrip ledStrip;
-            private boolean programmed;
-            private boolean alreadyProgrammed;
-
-            public ProgrammableItem(LEDStrip ledStrip) {
-                this.ledStrip = ledStrip;
-                this.programmed = false;
-                this.alreadyProgrammed = false;
-                this.setMaximumSize(new Dimension(50, 50));
-                this.setPreferredSize(new Dimension(50, 50));
-                this.setMinimumSize(new Dimension(50, 50));
-            }
-
-            @Override
-            public void paintComponent(Graphics g) {
-                super.paintComponent(g);
-
-                if (programmed) {
-                    g.setColor(new Color(0, 150, 255)); // Blue text
-                } else if (alreadyProgrammed) {
-                    g.setColor(new Color(0, 200, 0)); // Green text
-                } else {
-                    g.setColor(Color.RED); // Red text
-                }
-
-                g.drawString(ledStrip.getLabel(), 10, 20);
-            }
-
-            public LEDStrip getLedStrip() {
-                return ledStrip;
-            }
-
-            public void setLedStrip(LEDStrip ledStrip) {
-                this.ledStrip = ledStrip;
-            }
-
-            public boolean isProgrammed() {
-                return programmed;
-            }
-
-            public void setProgrammed(boolean programmed) {
-                this.programmed = programmed;
-            }
-
-            public void setAlreadyProgrammed(boolean alreadyProgrammed) {
-                this.alreadyProgrammed = alreadyProgrammed;
-            }
         }
     }
 
