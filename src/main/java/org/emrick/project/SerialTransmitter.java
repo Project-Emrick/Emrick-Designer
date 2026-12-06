@@ -29,6 +29,15 @@ public class SerialTransmitter {
     }
 
     /**
+     * A unit the hardware scan already identified. No probing: every probe can reset the unit, and the old
+     * constructor probed the first Emrick port again for every port scanned.
+     */
+    SerialTransmitter(SerialPort port, String type) {
+        this.sp = port;
+        this.type = type;
+    }
+
+    /**
      * Writes every byte, looping in case the driver accepts only part of the buffer in one call.
      * @return number of bytes written, or -1 on failure
      */
@@ -249,24 +258,44 @@ public class SerialTransmitter {
             }
         }
 
-        if (s != null) {
-            if (s.getDescriptivePortName().toLowerCase().contains("cp210x")) {
-                // Same probe Developer Mode uses: it retries through the boot window and ignores boot
-                // messages, where a single timed read could miss the reply and report no board.
-                String owner = UnitPort.ownerOf(s.getSystemPortName());
-                if (owner != null) {
-                    System.out.println("Port is busy: " + s.getSystemPortName() + " is in use by Developer Mode (" + owner + ")");
-                    return "";
-                }
-                String type = UnitPort.probeType(s);
-                if (UnitPort.UNKNOWN.equals(type)) {
-                    System.out.println("No board type reply on " + s.getSystemPortName());
-                    return "";
-                }
-                return type;
-            }
+        return s == null ? "" : probeBoardType(s);
+    }
+
+    /**
+     * Same probe Developer Mode uses: it retries through the boot window and ignores boot messages, where a
+     * single timed read could miss the reply and report no board.
+     *
+     * @return "Transmitter", "Receiver", or "" (not an Emrick unit, busy, or not answering)
+     */
+    static String probeBoardType(SerialPort s) {
+        if (!s.getDescriptivePortName().toLowerCase().contains("cp210x")) {
+            return "";
         }
-        return "";
+        String owner = UnitPort.ownerOf(s.getSystemPortName());
+        if (owner != null) {
+            // Developer Mode is using it and already knows what it is
+            String known = UnitPort.knownType(s.getSystemPortName());
+            System.out.println(s.getSystemPortName() + " is in use by Developer Mode (" + owner + ")"
+                    + (known != null && !UnitPort.UNKNOWN.equals(known) ? "; it found a " + known : ""));
+            return known != null && !UnitPort.UNKNOWN.equals(known) ? known : "";
+        }
+        // Reserve the port so Developer Mode doesn't read the unit while this probe resets it (and the reverse)
+        if (!UnitPort.claim(s.getSystemPortName(), "Hardware scan")) {
+            String known = UnitPort.knownType(s.getSystemPortName());
+            return known != null && !UnitPort.UNKNOWN.equals(known) ? known : "";
+        }
+        String type;
+        try {
+            type = UnitPort.probeType(s);
+        } finally {
+            UnitPort.release(s.getSystemPortName(), "Hardware scan");
+        }
+        if (UnitPort.UNKNOWN.equals(type)) {
+            String problem = UnitPort.openProblem(s.getSystemPortName());
+            System.out.println("No board type reply on " + s.getSystemPortName() + (problem != null ? ": " + problem : ""));
+            return "";
+        }
+        return type;
     }
 
     public void writeSet(int set) {

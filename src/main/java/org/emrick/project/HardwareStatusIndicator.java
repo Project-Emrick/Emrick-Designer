@@ -208,6 +208,7 @@ public class HardwareStatusIndicator extends JPanel {
                 SwingUtilities.invokeLater(() -> {
                     availableTransmitters = result.transmitters;
                     availableReceivers = result.receivers;
+                    unopenablePorts = result.unopenable;
 
                     if (selectedTransmitter != null && !availableTransmitters.containsValue(selectedTransmitter)) {
                         selectedTransmitter = null;
@@ -239,10 +240,12 @@ public class HardwareStatusIndicator extends JPanel {
     private static class ScanResult {
         Map<String, SerialTransmitter> transmitters;
         Map<String, SerialTransmitter> receivers;
+        Map<String, String> unopenable;   // COM port -> why Windows wouldn't open it
 
-        ScanResult(Map<String, SerialTransmitter> t, Map<String, SerialTransmitter> r) {
+        ScanResult(Map<String, SerialTransmitter> t, Map<String, SerialTransmitter> r, Map<String, String> u) {
             this.transmitters = t;
             this.receivers = r;
+            this.unopenable = u;
         }
     }
 
@@ -250,6 +253,7 @@ public class HardwareStatusIndicator extends JPanel {
     private ScanResult performPortScan() {
         Map<String, SerialTransmitter> newTransmitters = new HashMap<>();
         Map<String, SerialTransmitter> newReceivers = new HashMap<>();
+        Map<String, String> unopenable = new java.util.TreeMap<>();
 
         SerialPort[] allPorts = SerialTransmitter.getPortNames();
         System.out.println("Hardware scan found " + allPorts.length + " total ports");
@@ -270,24 +274,21 @@ public class HardwareStatusIndicator extends JPanel {
             try {
                 String deviceType = "";
 
-                // Always probe the device to avoid stale cache entries when hardware at a port changes
-                SerialTransmitter testST = new SerialTransmitter();
-                String probed = testST.getBoardType(portName);
+                // Probe each port once, every scan, so a different unit plugged into the same port is seen
+                String probed = SerialTransmitter.probeBoardType(port);
                 if (probed != null && !probed.isEmpty()) {
                     deviceType = probed;
                     System.out.println("Detected " + deviceType + " on " + portName);
                 }
 
+                String problem = org.emrick.project.dev.UnitPort.openProblem(port.getSystemPortName());
+                if (deviceType.isEmpty() && problem != null) {
+                    unopenable.put(port.getSystemPortName(), problem);
+                }
                 if ("Transmitter".equals(deviceType)) {
-                    SerialTransmitter st = new SerialTransmitter();
-                    if (st.setSerialPort(portName)) {
-                        newTransmitters.put(portName, st);
-                    }
+                    newTransmitters.put(portName, new SerialTransmitter(port, deviceType));
                 } else if ("Receiver".equals(deviceType)) {
-                    SerialTransmitter st = new SerialTransmitter();
-                    if (st.setSerialPort(portName)) {
-                        newReceivers.put(portName, st);
-                    }
+                    newReceivers.put(portName, new SerialTransmitter(port, deviceType));
                 }
             } catch (Exception ex) {
                 // Skip this port if there's an error
@@ -296,7 +297,7 @@ public class HardwareStatusIndicator extends JPanel {
         }
 
 
-        return new ScanResult(newTransmitters, newReceivers);
+        return new ScanResult(newTransmitters, newReceivers, unopenable);
     }
 
     /**
@@ -348,6 +349,9 @@ public class HardwareStatusIndicator extends JPanel {
         }
     }
 
+    // Emrick ports Windows wouldn't open at the last scan (usually: a swapped unit's USB connection didn't start)
+    private Map<String, String> unopenablePorts = new HashMap<>();
+
     private void updateStatusDisplay() {
         // Update transmitter status
         if (availableTransmitters.isEmpty()) {
@@ -366,7 +370,18 @@ public class HardwareStatusIndicator extends JPanel {
         }
 
         // Update receiver status
-        if (availableReceivers.isEmpty()) {
+        if (availableReceivers.isEmpty() && !unopenablePorts.isEmpty()) {
+            // Say what to do instead of a bare "No RX": nothing else can fix a USB connection Windows didn't start
+            String first = unopenablePorts.keySet().iterator().next();
+            boolean inUse = unopenablePorts.get(first).startsWith("In use");
+            receiverLabel.setText((inUse ? "In use: " : "Replug ") + first);
+            receiverLabel.setForeground(DISCONNECTED_COLOR);
+            StringBuilder tip = new StringBuilder("<html>");
+            for (Map.Entry<String, String> e : unopenablePorts.entrySet()) {
+                tip.append("<b>").append(e.getKey()).append("</b>: ").append(e.getValue()).append("<br>");
+            }
+            receiverLabel.setToolTipText(tip.append("Then press Refresh.</html>").toString());
+        } else if (availableReceivers.isEmpty()) {
             receiverLabel.setText("No RX");
             receiverLabel.setForeground(DISCONNECTED_COLOR);
             receiverLabel.setToolTipText("No receivers connected");

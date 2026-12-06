@@ -247,7 +247,7 @@ class FlashPanel extends JPanel {
                         SerialPort sp = UnitPort.find(name);
                         if (sp == null || !UnitPort.open(sp)) {
                             type = null;
-                            log(name + ": skipped, port busy (close other programs using it)");
+                            log(name + ": skipped. " + (UnitPort.openProblem(name) != null ? UnitPort.openProblem(name) : "Couldn't open it (close other programs using it)."));
                         } else {
                             try {
                                 type = UnitPort.probeType(sp);
@@ -439,6 +439,10 @@ class FlashPanel extends JPanel {
                 row.before = after;
                 finish(row, true, "Updated to " + after.fw, false);
             }
+        } catch (RuntimeException e) {
+            // Never leave the row stuck on "Checking unit...": report what went wrong
+            e.printStackTrace();
+            finish(row, false, "Failed: " + e, false);
         } finally {
             UnitPort.release(port, OWNER);
         }
