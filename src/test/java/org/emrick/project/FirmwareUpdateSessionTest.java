@@ -113,6 +113,19 @@ class FirmwareUpdateSessionTest {
         assertTrue(session.knownCurrentForTest().isEmpty());
     }
 
+    @Test
+    void onlyFirmwareWithOtaCodeIsSent() {
+        assertFalse(FirmwareUpdateSession.supportsOta(image), "an image without the OTA code");
+        assertFalse(FirmwareUpdateSession.supportsOta(new byte[0]));
+        byte[] marker = "/fw-done?id=".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        byte[] withOta = image.clone();
+        System.arraycopy(marker, 0, withOta, withOta.length - marker.length, marker.length);   // at the very end
+        assertTrue(FirmwareUpdateSession.supportsOta(withOta));
+        byte[] partial = image.clone();
+        System.arraycopy(marker, 0, partial, partial.length - marker.length + 1, marker.length - 1);   // cut short
+        assertFalse(FirmwareUpdateSession.supportsOta(partial));
+    }
+
     private static final class NoHost implements FirmwareUpdateSession.Host {
         public JFrame frame() { return null; }
         public List<LEDStrip> strips() { return new ArrayList<>(); }

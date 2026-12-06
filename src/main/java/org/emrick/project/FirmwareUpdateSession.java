@@ -76,7 +76,43 @@ final class FirmwareUpdateSession {
     record Firmware(String commit, String version, byte[] image, String md5, String source, boolean stale) {
     }
 
+    /** The firmware has no OTA code: units would flash it but could never confirm or update over Wi-Fi again. */
+    static final class NotOtaCapable extends IOException {
+        final String version;
+
+        NotOtaCapable(String version) {
+            super("Firmware " + version + " cannot update over Wi-Fi");
+            this.version = version;
+        }
+    }
+
+    /** Text every firmware with OTA has (OtaUpdate.cpp builds its done report from it). */
+    private static final byte[] OTA_MARKER = "/fw-done?id=".getBytes(StandardCharsets.US_ASCII);
+
+    /** True if the image has the OTA code, so a unit running it can report and update again. */
+    static boolean supportsOta(byte[] image) {
+        outer:
+        for (int i = 0; i + OTA_MARKER.length <= image.length; i++) {
+            for (int j = 0; j < OTA_MARKER.length; j++) {
+                if (image[i + j] != OTA_MARKER[j]) {
+                    continue outer;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
     private static Firmware loadFirmware() throws IOException {
+        Firmware fw = loadFirmwareFile();
+        if (!supportsOta(fw.image())) {
+            ProgrammingLog.log("Firmware " + fw.version() + " has no OTA code (" + fw.source() + "); not sending it");
+            throw new NotOtaCapable(fw.version());
+        }
+        return fw;
+    }
+
+    private static Firmware loadFirmwareFile() throws IOException {
         String testFile = System.getenv("EMRICK_OTA_FIRMWARE");
         String testCommit = System.getenv("EMRICK_OTA_COMMIT");
         if (testFile != null && !testFile.isBlank()) {
@@ -153,7 +189,14 @@ final class FirmwareUpdateSession {
                     Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
                     ProgrammingLog.log("FAILED to get the firmware: " + cause);
                     ProgrammingLog.end();
-                    if (!cancelled[0]) {
+                    if (cause instanceof NotOtaCapable n && !cancelled[0]) {
+                        WifiProgrammingDialogs.message(host.frame(), "Firmware Update", "This firmware can't update over Wi-Fi",
+                                "Firmware " + n.version + " was built before Wi-Fi updates existed. Units that took it "
+                                        + "could never confirm it, or update over Wi-Fi again. Nothing was sent. "
+                                        + "Wi-Fi updates work once a release with them is on the Emrick Flash site; "
+                                        + "until then, flash units over USB.",
+                                WifiProgrammingDialogs.Tone.WARNING);
+                    } else if (!cancelled[0]) {
                         WifiProgrammingDialogs.message(host.frame(), "Firmware Update", "No firmware to send",
                                 "Could not get the firmware from the Emrick Flash site, and none was downloaded before. "
                                         + "Connect to the internet and try again. (" + cause.getMessage() + ")",
