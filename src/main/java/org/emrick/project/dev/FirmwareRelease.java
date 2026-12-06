@@ -36,6 +36,7 @@ public class FirmwareRelease {
 
     private static FirmwareRelease latestKnown;
     private static String lastProblem;
+    private static final Object DOWNLOAD_LOCK = new Object();
 
     /** manifest.json, in esp-web-tools format plus commit/date/sha256 */
     public static class Manifest {
@@ -132,11 +133,13 @@ public class FirmwareRelease {
         }
 
         File dir = new File(cacheRoot(), manifest.commit);
-        if (!isComplete(dir, manifest)) {
-            try {
-                download(manifest, dir);
-            } catch (IOException e) {
-                return cachedFallback(e);
+        synchronized (DOWNLOAD_LOCK) {   // the tab's own check and a flash can both get here; one download at a time
+            if (!isComplete(dir, manifest)) {
+                try {
+                    download(manifest, dir);
+                } catch (IOException e) {
+                    return cachedFallback(e);
+                }
             }
         }
         FirmwareRelease release = new FirmwareRelease(manifest, dir, false);

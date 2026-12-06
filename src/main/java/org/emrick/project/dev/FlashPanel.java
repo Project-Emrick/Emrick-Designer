@@ -157,6 +157,7 @@ class FlashPanel extends JPanel {
         if (!scannedOnce) {
             scannedOnce = true;
             scan();
+            checkForUpdate(false);   // show the flash site's latest release, not just the newest one on this PC
         }
     }
 
@@ -181,7 +182,9 @@ class FlashPanel extends JPanel {
         } else if (release.isFromCacheOnly()) {
             releaseVersion.setText(release.version());
             releasePill.set("Previously downloaded", Tone.WARNING);
-            releaseDetail.setText("Couldn't check for a newer version: " + FirmwareRelease.lastProblem());
+            releaseDetail.setText(FirmwareRelease.lastProblem() == null
+                    ? "Not checked for a newer version yet. Flashing checks first."
+                    : "Couldn't check for a newer version: " + FirmwareRelease.lastProblem());
         } else {
             releaseVersion.setText(release.version());
             releasePill.set("Latest from main", Tone.SUCCESS);
