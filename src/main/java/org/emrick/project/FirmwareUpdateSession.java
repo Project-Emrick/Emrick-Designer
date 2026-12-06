@@ -394,12 +394,16 @@ final class FirmwareUpdateSession {
         ticker.start();
     }
 
-    /** Every 5 s: finish when every board is up to date, otherwise resend when due (D3 timing). */
+    /**
+     * Every 5 s: finish when every board is up to date, otherwise resend when due (D3 timing). Only a show's
+     * board list says which units to expect: with no show open, the units that have asked so far are not all
+     * of them, so the update runs until it is stopped.
+     */
     private void tick() {
         if (ended) {
             return;
         }
-        if (window.allDone()) {
+        if (!host.strips().isEmpty() && window.allDone()) {
             finish();
         } else if (resends.resendDue(System.currentTimeMillis())) {
             broadcast("Resend");
@@ -578,6 +582,8 @@ final class FirmwareUpdateSession {
             case "no-server" -> "could not reach this PC";
             case "wifi-lost" -> "lost Wi-Fi";
             case "wrong-version" -> "another version was sent";
+            case "rolled-back" -> "the new firmware failed its self-test and the unit went back to its old firmware";
+            case "gave-up" -> "gave up after 3 tries; it needs a different version or a USB flash";
             case "no-space", "flash-write" -> "could not write the flash (" + why + ")";
             default -> why;
         };
