@@ -1016,7 +1016,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         runMenu.addSeparator();
         JMenuItem updateFirmwareItem = new JMenuItem("Update Firmware over Wi-Fi");
         runMenu.add(updateFirmwareItem);
-        updateFirmwareItem.addActionListener(e -> FirmwareUpdateSession.start(new FirmwareUpdateSession.Host() {
+        JMenuItem assignIdsItem = new JMenuItem("Assign Board IDs over Wi-Fi");
+        runMenu.add(assignIdsItem);
+        FirmwareUpdateSession.Host wifiJobHost = new FirmwareUpdateSession.Host() {
             public JFrame frame() { return frame; }
             public java.util.List<LEDStrip> strips() {
                 return footballFieldPanel != null && footballFieldPanel.drill != null
@@ -1029,7 +1031,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             public boolean programmingRunning() { return server != null; }
             public void sysMsg(String text) { writeSysMsg(text); }
             public void massReset() { massResetAfterProgramming(); }
-        }));
+        };
+        updateFirmwareItem.addActionListener(e -> FirmwareUpdateSession.start(wifiJobHost));
+        assignIdsItem.addActionListener(e -> BoardIdSession.start(wifiJobHost));   // board IDs from the units' labels
 
         // Update Visual Status Of Server Menu Items
         if (server == null) {
@@ -1043,6 +1047,11 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             if (FirmwareUpdateSession.isRunning()) {   // OD2: same port
                 WifiProgrammingDialogs.message(frame, "Run Web Server", "A firmware update is running",
                         "Stop the firmware update first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
+                return;
+            }
+            if (BoardIdSession.isRunning()) {
+                WifiProgrammingDialogs.message(frame, "Run Web Server", "Board ID assignment is running",
+                        "Stop the board ID assignment first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
                 return;
             }
             runWebServer.setEnabled(false);

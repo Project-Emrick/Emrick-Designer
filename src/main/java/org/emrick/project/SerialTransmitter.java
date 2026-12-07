@@ -366,6 +366,26 @@ public class SerialTransmitter {
         sp.closePort();
     }
 
+    /** Board IDs over Wi-Fi: every unit asks the server at serverAddress:port for the ID its label has. */
+    public synchronized void sendAssignIds(String serverAddress, String ssid, String password, int port, long token) {
+        System.out.println("Board ID broadcast: units ask " + serverAddress + ":" + port);
+        sp.clearRTS();
+        sp.clearDTR();
+        try {
+            Thread.sleep(250);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!sp.openPort()) {
+            System.out.println("Port is busy");
+        }
+        String str = "a" + serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + token + "\n";
+        byte[] out = str.getBytes();
+        writeFully(sp, out);
+        drainOutput(sp, out.length);
+        sp.closePort();
+    }
+
     public void writeToSerialPort(String str) {
         sp.clearRTS();
         sp.clearDTR();
