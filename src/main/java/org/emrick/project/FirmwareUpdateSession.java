@@ -62,7 +62,7 @@ final class FirmwareUpdateSession {
 
     static final int MAX_DOWNLOADS = 20;
     private static final int RETRY_AFTER_S = 10;
-    private static final String KNOWN_FILE = "firmwareBoards.txt";   // "commit id" per line
+    private static final String KNOWN_FILE = "firmwareBoards.txt";   // "commit id [label]" per line
 
     private static FirmwareUpdateSession running;
 
@@ -164,8 +164,8 @@ final class FirmwareUpdateSession {
             return;
         }
         if (host.programmingRunning()) {
-            WifiProgrammingDialogs.message(host.frame(), "Firmware Update", "Wi-Fi programming is running",
-                    "Stop the web server first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
+            WifiProgrammingDialogs.message(host.frame(), "Firmware Update", "A show offload is running",
+                    "Stop the show offload first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
             return;
         }
         if (BoardIdSession.isRunning()) {
@@ -397,6 +397,7 @@ final class FirmwareUpdateSession {
     private final int port;
     private final long token = new SecureRandom().nextInt(Integer.MAX_VALUE - 1) + 1;
     private final Map<Integer, String> labels = new HashMap<>();
+    private final Map<String, Integer> showIdByLabel = new HashMap<>();   // the open show's boards by label
     private final Map<Integer, Integer> failures = new ConcurrentHashMap<>();
     final Semaphore downloadSlots = new Semaphore(MAX_DOWNLOADS);   // package-private for the test
     private final File knownFile;
@@ -425,6 +426,7 @@ final class FirmwareUpdateSession {
         this.port = port;
         for (LEDStrip l : host.strips()) {
             labels.put(l.getId(), l.getLabel());
+            showIdByLabel.put(l.getLabel().trim().toUpperCase(Locale.ROOT), l.getId());
         }
     }
 
@@ -454,6 +456,19 @@ final class FirmwareUpdateSession {
         ProgrammingLog.log("Boards in the show: " + labels.size() + "; already known to run " + fw.commit() + ": " + current.size());
         window = ProgrammingTrackerWindow.forFirmwareUpdate(host.frame(), ssid, host.strips(), current, fw.version(), this::stopByUser);
         window.setLogFile(ProgrammingLog.file());
+        if (host.strips().isEmpty()) {
+            // No show open: list the units this PC already knows run it. They told Designer once and now
+            // stay off Wi-Fi (so a restarted update doesn't send every unit already done to the router).
+            List<Known> known = knownEntries();
+            ProgrammingLog.log("No show open; units known to run " + fw.commit() + ": " + known.size());
+            for (Known k : known) {
+                String label = k.label().isEmpty() ? "#" + k.id() : k.label();
+                labels.put(k.id(), label);
+                window.addBoard(k.id(), label);
+                window.markPrevious(k.id());
+                window.setNote(k.id(), "Known from an earlier update on this PC");
+            }
+        }
         window.setVisible(true);
         synchronized (FirmwareUpdateSession.class) {
             running = this;
@@ -547,7 +562,9 @@ final class FirmwareUpdateSession {
                 case "/firmware" -> serveFirmware(ex, id, q.get("ver"), remote);
                 case "/fw-done" -> {
                     reply(ex, 200, "OK\n");
-                    onDone(id, q.getOrDefault("ver", ""), q.getOrDefault("how", ""), remote);
+                    String label = q.getOrDefault("label", "").trim();
+                    noteUnit(id, label);
+                    onDone(id, label, q.getOrDefault("ver", ""), q.getOrDefault("how", ""), remote);
                 }
                 case "/fw-failed" -> {
                     reply(ex, 200, "OK\n");
@@ -608,7 +625,7 @@ final class FirmwareUpdateSession {
         }
     }
 
-    private void onDone(int id, String ver, String how, String remote) {
+    private void onDone(int id, String label, String ver, String how, String remote) {
         if (id == Integer.MIN_VALUE) {
             return;
         }
@@ -619,7 +636,7 @@ final class FirmwareUpdateSession {
             ui(w -> w.setNote(id, "Runs " + ver + ", not " + fw.commit()));
             return;
         }
-        rememberCurrent(id);
+        rememberCurrent(id, label);
         if ("updated".equals(how)) {
             ProgrammingLog.log(name(id) + " (" + remote + "): UPDATED, now running " + ver);
             ui(w -> w.markConfirmed(id));
@@ -644,6 +661,18 @@ final class FirmwareUpdateSession {
     }
 
     private static String describeWhy(String why) {
+        if (why.startsWith("restarted-")) {
+            String r = why.substring("restarted-".length());
+            return "the unit restarted during the download (" + switch (r) {
+                case "brownout" -> "its power dipped: a low battery, or too much drawn at once";
+                case "crash" -> "its firmware crashed";
+                case "watchdog" -> "its firmware stopped responding";
+                case "power-off" -> "it was switched off";
+                case "restart" -> "a restart command, such as Mass Reset";
+                case "reset-button" -> "its reset button, or it was plugged into USB";
+                default -> r;
+            } + ")";
+        }
         return switch (why) {
             case "cut-off" -> "the download broke off";
             case "bad-md5" -> "the download was corrupted";
@@ -653,7 +682,7 @@ final class FirmwareUpdateSession {
             case "wifi-lost" -> "lost Wi-Fi";
             case "wrong-version" -> "another version was sent";
             case "rolled-back" -> "the new firmware failed its self-test and the unit went back to its old firmware";
-            case "gave-up" -> "gave up after 3 tries; it needs a different version or a USB flash";
+            case "gave-up" -> "gave up after 3 tries this session; it tries again when the update is restarted";
             case "no-space", "flash-write" -> "could not write the flash (" + why + ")";
             default -> why;
         };
@@ -661,9 +690,22 @@ final class FirmwareUpdateSession {
 
     /** A unit not in the open show (or no show open) gets a tile when it first asks. */
     private void noteUnit(int id) {
-        if (!labels.containsKey(id)) {
-            labels.put(id, "#" + id);
-            ui(w -> w.addBoard(id, "#" + id));
+        noteUnit(id, "");
+    }
+
+    /** As above, named by the label the unit reports (firmware from the board ID work on sends it). */
+    private synchronized void noteUnit(int id, String reportedLabel) {
+        if (id == Integer.MIN_VALUE) {
+            return;
+        }
+        String label = reportedLabel == null || reportedLabel.isBlank() ? "#" + id : reportedLabel.trim();
+        String had = labels.get(id);
+        if (had == null) {
+            labels.put(id, label);
+            ui(w -> w.addBoard(id, label));
+        } else if (had.startsWith("#") && !label.startsWith("#")) {
+            labels.put(id, label);   // a "#52" tile learns it is C11L
+            ui(w -> w.renameBoard(id, label));
         }
     }
 
@@ -713,41 +755,70 @@ final class FirmwareUpdateSession {
 
     // ------------------------------------------------------------------ which units run which firmware
 
+    /** One line of the known file: a unit that reported it runs this firmware; label empty if it didn't send one. */
+    record Known(int id, String label) {
+    }
+
     /** Units that told Designer they run this firmware (in this or an earlier session): they stay quiet now. */
-    private java.util.Set<Integer> knownCurrent() {
-        java.util.Set<Integer> ids = new HashSet<>();
+    private List<Known> knownEntries() {
+        List<Known> known = new ArrayList<>();
         File f = knownFile;
         if (!f.exists()) {
-            return ids;
+            return known;
         }
         try {
             for (String line : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
                 String[] parts = line.trim().split("\\s+");
-                if (parts.length == 2 && parts[0].equalsIgnoreCase(fw.commit())) {
-                    ids.add(parseInt(parts[1], Integer.MIN_VALUE));
+                if ((parts.length == 2 || parts.length == 3) && parts[0].equalsIgnoreCase(fw.commit())) {
+                    int id = parseInt(parts[1], Integer.MIN_VALUE);
+                    if (id != Integer.MIN_VALUE) {
+                        known.add(new Known(id, parts.length == 3 ? parts[2] : ""));
+                    }
                 }
             }
         } catch (IOException e) {
             System.out.println("Could not read " + KNOWN_FILE + ": " + e);
         }
-        ids.remove(Integer.MIN_VALUE);
+        return known;
+    }
+
+    /**
+     * The board IDs to show as already up to date. A unit remembered with its label is matched by label,
+     * because board IDs change between seasons (board ID assignment) while labels stay; one remembered
+     * without a label (older firmware) by its ID. With no show open, every known unit by its ID.
+     */
+    private java.util.Set<Integer> knownCurrent() {
+        java.util.Set<Integer> ids = new HashSet<>();
+        for (Known k : knownEntries()) {
+            if (k.label().isEmpty() || showIdByLabel.isEmpty()) {
+                ids.add(k.id());
+            } else {
+                Integer showId = showIdByLabel.get(k.label().toUpperCase(Locale.ROOT));
+                if (showId != null) {
+                    ids.add(showId);
+                }
+            }
+        }
         return ids;
     }
 
-    private synchronized void rememberCurrent(int id) {
+    private synchronized void rememberCurrent(int id, String label) {
         File f = knownFile;
+        String clean = label == null ? "" : label.trim().replaceAll("\\s+", "");
         try {
-            // keep one line per unit: its latest firmware
+            // keep one line per unit (by ID, and by label when there is one): its latest firmware
             List<String> keep = new ArrayList<>();
             if (f.exists()) {
                 for (String line : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
                     String[] parts = line.trim().split("\\s+");
-                    if (parts.length == 2 && parseInt(parts[1], Integer.MIN_VALUE) != id) {
+                    boolean sameId = parts.length >= 2 && parseInt(parts[1], Integer.MIN_VALUE) == id;
+                    boolean sameLabel = parts.length == 3 && !clean.isEmpty() && parts[2].equalsIgnoreCase(clean);
+                    if ((parts.length == 2 || parts.length == 3) && !sameId && !sameLabel) {
                         keep.add(line.trim());
                     }
                 }
             }
-            keep.add(fw.commit() + " " + id);
+            keep.add(fw.commit() + " " + id + (clean.isEmpty() ? "" : " " + clean));
             Files.write(f.toPath(), keep, StandardCharsets.UTF_8);
         } catch (IOException e) {
             System.out.println("Could not write " + KNOWN_FILE + ": " + e);

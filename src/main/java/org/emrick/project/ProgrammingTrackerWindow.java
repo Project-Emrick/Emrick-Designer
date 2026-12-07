@@ -112,7 +112,7 @@ public class ProgrammingTrackerWindow extends JFrame {
 
     private static final class Board {
         final int id;
-        final String label;
+        String label;
         State state;
         long since;
         String note;   // OD3: extra detail for the tooltip (why a firmware update failed, ...)
@@ -148,7 +148,7 @@ public class ProgrammingTrackerWindow extends JFrame {
     private final SegmentBar bar = new SegmentBar();
     private final Map<State, StatChip> chips = new HashMap<>();
     private final StatChip allChip;
-    private final JTextField search = new JTextField(16);
+    private final JTextField search = QuietBackspace.install(new JTextField(16));   // no error sound on an empty box
     private final JLabel showing = new MutedLabel();
     private final JPanel warningHolder;
     private final TileGrid grid = new TileGrid();
@@ -423,6 +423,18 @@ public class ProgrammingTrackerWindow extends JFrame {
             if (b != null) {
                 b.idText = text;
                 grid.repaint();
+            }
+        });
+    }
+
+    /** A tile first named "#52" gets the label the unit reported ("C11L"). */
+    public void renameBoard(int id, String label) {
+        onEdt(() -> {
+            Board b = byId.get(id);
+            if (b != null && label != null && !label.isBlank()) {
+                b.label = label;
+                grid.tileSize = null;   // a longer label may need wider tiles
+                refreshAll();
             }
         });
     }

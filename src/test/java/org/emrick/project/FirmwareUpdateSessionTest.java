@@ -95,6 +95,48 @@ class FirmwareUpdateSessionTest {
     }
 
     @Test
+    void knownUnitsAreMatchedByLabelAfterTheirIdChanged() throws Exception {
+        // C11L updated as ID 150, then board ID assignment made it 52: it stays quiet, so the show's C11L
+        // tile must be green from the label. An old line without a label still matches by ID.
+        Files.writeString(known.toPath(), String.join(System.lineSeparator(),
+                "abc1234 150 C11L", "abc1234 7", "abc1234 300 Z9L", "0000000 41 T10R") + System.lineSeparator());
+        List<LEDStrip> show = new ArrayList<>();
+        show.add(new LEDStrip(52, new Performer("C", 11, 52), ledConfig("L")));
+        show.add(new LEDStrip(7, new Performer("T", 1, 7), ledConfig("L")));
+        show.add(new LEDStrip(41, new Performer("T", 10, 41), ledConfig("R")));
+        FirmwareUpdateSession.Firmware fw = new FirmwareUpdateSession.Firmware("abc1234", "abc1234", image, md5(image), "test", false);
+        FirmwareUpdateSession withShow = new FirmwareUpdateSession(new ShowHost(show), fw, null, "Net", "pw", "127.0.0.1", 0, known);
+        assertEquals(java.util.Set.of(52, 7), withShow.knownCurrentForTest());   // not 150, not Z9L (not in show), not T10R (old firmware)
+    }
+
+    private static org.emrick.project.actions.LEDConfig ledConfig(String side) {
+        org.emrick.project.actions.LEDConfig c = new org.emrick.project.actions.LEDConfig();
+        c.setLabel(side);
+        return c;
+    }
+
+    private record ShowHost(List<LEDStrip> strips) implements FirmwareUpdateSession.Host {
+        public JFrame frame() { return null; }
+        public SerialTransmitter transmitter() { return null; }
+        public boolean firewallAllows(int port, WifiProgrammingDialogs.Wizard wizard) { return true; }
+        public boolean programmingRunning() { return false; }
+        public void sysMsg(String text) { }
+        public void massReset() { }
+    }
+
+    @Test
+    void doneReportsWithALabelAreRememberedByIdToo() throws Exception {
+        // Newer units add their label (and report "current" in every session)
+        assertEquals(200, get("/fw-done?id=52&ver=abc1234&how=current&label=C11L").statusCode());
+        assertEquals(200, get("/fw-done?id=53&ver=abc1234&how=current&label=%5E4L").statusCode());
+        long until = System.currentTimeMillis() + 3000;   // the reply goes out before the report is written
+        while (session.knownCurrentForTest().size() < 2 && System.currentTimeMillis() < until) {
+            Thread.sleep(20);
+        }
+        assertEquals(java.util.Set.of(52, 53), session.knownCurrentForTest());
+    }
+
+    @Test
     void doneReportsAreRememberedOnePerUnit() throws Exception {
         Files.writeString(known.toPath(), "0000000 5\n0000000 6\n");
         assertEquals(200, get("/fw-done?id=5&ver=abc1234&how=updated").statusCode());
