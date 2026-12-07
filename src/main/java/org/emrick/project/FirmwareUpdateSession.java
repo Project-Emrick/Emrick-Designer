@@ -168,6 +168,11 @@ final class FirmwareUpdateSession {
                     "Stop the web server first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
             return;
         }
+        if (BoardIdSession.isRunning()) {
+            WifiProgrammingDialogs.message(host.frame(), "Firmware Update", "Board ID assignment is running",
+                    "Stop the board ID assignment first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
+            return;
+        }
         ThemedLoadingDialog loading = new ThemedLoadingDialog(host.frame(), "Firmware Update", "FIRMWARE UPDATE",
                 "Getting the firmware...", "Checking the Emrick Flash site for the latest release.",
                 "The Wi-Fi settings open as soon as this is done.");
@@ -218,6 +223,128 @@ final class FirmwareUpdateSession {
         loading.setVisible(true);
     }
 
+    /** What the network, firewall and transmitter pages chose. */
+    record NetworkSetup(String address, int port, String ssid, String password, SerialTransmitter transmitter) {
+    }
+
+    /**
+     * The network page (as Wi-Fi programming, filled with the saved settings), the firewall check and the
+     * transmitter check. Null if the user cancelled or there is no transmitter (already told). Shared with
+     * board ID assignment.
+     */
+    static NetworkSetup askNetwork(Host host, WifiProgrammingDialogs.Wizard wizard) {
+        // The same network page as Wi-Fi programming, filled with the saved settings
+        JTextField ssidField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        JTextField portField = new JTextField("8080");
+        JCheckBox remember = new JCheckBox("Remember these settings");
+        remember.setSelected(true);
+        File savedCred = new File(PathConverter.pathConverter("wifiConfig.txt", false));
+        String savedAddress = null;
+        if (savedCred.exists()) {
+            try {
+                WifiCredentialsFile.Credentials saved = WifiCredentialsFile.read(savedCred);
+                if (saved.ssid() != null) ssidField.setText(saved.ssid());
+                if (saved.password() != null) passwordField.setText(saved.password());
+                if (saved.port() != null && !saved.port().isBlank()) portField.setText(saved.port().trim());
+                savedAddress = saved.serverAddress();
+            } catch (Exception ex) {
+                System.out.println("Could not read saved Wi-Fi settings: " + ex);
+            }
+        }
+        List<ServerAddressChooser.Candidate> addresses = ServerAddressChooser.list();
+        String localHost = ServerAddressChooser.localHost();
+        if (addresses.isEmpty() && localHost != null) {
+            addresses.add(new ServerAddressChooser.Candidate(localHost, 0, "this PC", ServerAddressChooser.Kind.OTHER));
+        }
+        Map<String, String> ssidByAdapter = ServerAddressChooser.connectedSsids();
+        ProgrammingLog.log("This PC's addresses: " + addresses + "; Wi-Fi networks joined: " + ssidByAdapter);
+        JComboBox<Object> addressBox = new JComboBox<>(addresses.toArray());
+        addressBox.setEditable(true);
+        String savedAddressFinal = savedAddress;
+        boolean[] pickedByHand = {false};
+        boolean[] selecting = {false};
+        Runnable preselect = () -> {
+            if (pickedByHand[0]) {
+                return;
+            }
+            ServerAddressChooser.Candidate pick = ServerAddressChooser.preselect(
+                    addresses, savedAddressFinal, localHost, ssidField.getText(), ssidByAdapter);
+            if (pick != null) {
+                selecting[0] = true;
+                addressBox.setSelectedItem(pick);
+                selecting[0] = false;
+            }
+        };
+        preselect.run();
+        addressBox.addActionListener(e -> {
+            if (!selecting[0]) {
+                pickedByHand[0] = true;
+            }
+        });
+        ssidField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { preselect.run(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { preselect.run(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { preselect.run(); }
+        });
+        String[] chosen = new String[2];
+        java.util.function.Supplier<String> validate = () -> {
+            Object item = addressBox.getEditor().getItem();
+            if (item == null || item.toString().isBlank()) {
+                item = addressBox.getSelectedItem();
+            }
+            String address = item == null ? "" : item.toString().trim().split("\\s+")[0];
+            String portText = portField.getText().trim();
+            if (!address.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+                return "\"" + address + "\" is not a server address. Pick one of this PC's addresses from the list.";
+            } else if (!portText.matches("\\d{1,5}") || Integer.parseInt(portText) < 1 || Integer.parseInt(portText) > 65535) {
+                return "\"" + portText + "\" is not a port number (1 to 65535).";
+            } else if (ssidField.getText().isBlank()) {
+                return "Enter the Wi-Fi network (SSID) the units should join.";
+            } else if (ssidField.getText().contains(",")) {
+                return "The network name can't contain a comma.";
+            }
+            chosen[0] = address;
+            chosen[1] = portText;
+            return null;
+        };
+        if (!wizard.network(ssidField, passwordField, portField, addressBox, remember, validate)) {
+            ProgrammingLog.log("Cancelled at the network page");
+            return null;
+        }
+        String address = chosen[0];
+        int port = Integer.parseInt(chosen[1]);
+        String ssid = ssidField.getText();
+        String password = new String(passwordField.getPassword());
+        if (remember.isSelected()) {
+            try {
+                WifiCredentialsFile.write(savedCred, ssid, passwordField.getPassword(), chosen[1], address);
+            } catch (IOException ex) {
+                System.out.println("Could not save Wi-Fi settings: " + ex);
+            }
+        }
+        ProgrammingLog.log("Settings: SSID \"" + ssid + "\", password " + ProgrammingLog.describePassword(password)
+                + ", server " + address + ":" + port);
+
+        if (!host.firewallAllows(port, wizard)) {
+            return null;
+        }
+
+        SerialTransmitter st;
+        try {
+            st = host.transmitter();
+        } catch (Exception ex) {
+            st = null;
+        }
+        ProgrammingLog.log("Transmitter: " + (st == null ? "none" : st.getType() + " on " + st.getPortName()));
+        if (st == null || !"Transmitter".equals(st.getType())) {
+            wizard.message(st == null ? "No transmitter" : "That board is a receiver",
+                    "Plug in a transmitter and try again.", WifiProgrammingDialogs.Tone.DANGER);
+            return null;
+        }
+        return new NetworkSetup(address, port, ssid, password, st);
+    }
+
     private static void setUpAndStart(Host host, Firmware fw) {
         WifiProgrammingDialogs.Wizard wizard = new WifiProgrammingDialogs.Wizard(host.frame(), "Firmware Update", 2);
         boolean started = false;
@@ -228,115 +355,15 @@ final class FirmwareUpdateSession {
                 return;
             }
 
-            // The same network page as Wi-Fi programming, filled with the saved settings
-            JTextField ssidField = new JTextField();
-            JPasswordField passwordField = new JPasswordField();
-            JTextField portField = new JTextField("8080");
-            JCheckBox remember = new JCheckBox("Remember these settings");
-            remember.setSelected(true);
-            File savedCred = new File(PathConverter.pathConverter("wifiConfig.txt", false));
-            String savedAddress = null;
-            if (savedCred.exists()) {
-                try {
-                    WifiCredentialsFile.Credentials saved = WifiCredentialsFile.read(savedCred);
-                    if (saved.ssid() != null) ssidField.setText(saved.ssid());
-                    if (saved.password() != null) passwordField.setText(saved.password());
-                    if (saved.port() != null && !saved.port().isBlank()) portField.setText(saved.port().trim());
-                    savedAddress = saved.serverAddress();
-                } catch (Exception ex) {
-                    System.out.println("Could not read saved Wi-Fi settings: " + ex);
-                }
-            }
-            List<ServerAddressChooser.Candidate> addresses = ServerAddressChooser.list();
-            String localHost = ServerAddressChooser.localHost();
-            if (addresses.isEmpty() && localHost != null) {
-                addresses.add(new ServerAddressChooser.Candidate(localHost, 0, "this PC", ServerAddressChooser.Kind.OTHER));
-            }
-            Map<String, String> ssidByAdapter = ServerAddressChooser.connectedSsids();
-            ProgrammingLog.log("This PC's addresses: " + addresses + "; Wi-Fi networks joined: " + ssidByAdapter);
-            JComboBox<Object> addressBox = new JComboBox<>(addresses.toArray());
-            addressBox.setEditable(true);
-            String savedAddressFinal = savedAddress;
-            boolean[] pickedByHand = {false};
-            boolean[] selecting = {false};
-            Runnable preselect = () -> {
-                if (pickedByHand[0]) {
-                    return;
-                }
-                ServerAddressChooser.Candidate pick = ServerAddressChooser.preselect(
-                        addresses, savedAddressFinal, localHost, ssidField.getText(), ssidByAdapter);
-                if (pick != null) {
-                    selecting[0] = true;
-                    addressBox.setSelectedItem(pick);
-                    selecting[0] = false;
-                }
-            };
-            preselect.run();
-            addressBox.addActionListener(e -> {
-                if (!selecting[0]) {
-                    pickedByHand[0] = true;
-                }
-            });
-            ssidField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-                public void insertUpdate(javax.swing.event.DocumentEvent e) { preselect.run(); }
-                public void removeUpdate(javax.swing.event.DocumentEvent e) { preselect.run(); }
-                public void changedUpdate(javax.swing.event.DocumentEvent e) { preselect.run(); }
-            });
-            String[] chosen = new String[2];
-            java.util.function.Supplier<String> validate = () -> {
-                Object item = addressBox.getEditor().getItem();
-                if (item == null || item.toString().isBlank()) {
-                    item = addressBox.getSelectedItem();
-                }
-                String address = item == null ? "" : item.toString().trim().split("\\s+")[0];
-                String portText = portField.getText().trim();
-                if (!address.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
-                    return "\"" + address + "\" is not a server address. Pick one of this PC's addresses from the list.";
-                } else if (!portText.matches("\\d{1,5}") || Integer.parseInt(portText) < 1 || Integer.parseInt(portText) > 65535) {
-                    return "\"" + portText + "\" is not a port number (1 to 65535).";
-                } else if (ssidField.getText().isBlank()) {
-                    return "Enter the Wi-Fi network (SSID) the units should join.";
-                } else if (ssidField.getText().contains(",")) {
-                    return "The network name can't contain a comma.";
-                }
-                chosen[0] = address;
-                chosen[1] = portText;
-                return null;
-            };
-            if (!wizard.network(ssidField, passwordField, portField, addressBox, remember, validate)) {
-                ProgrammingLog.log("Cancelled at the network page");
+            NetworkSetup net = askNetwork(host, wizard);
+            if (net == null) {
                 return;
             }
-            String address = chosen[0];
-            int port = Integer.parseInt(chosen[1]);
-            String ssid = ssidField.getText();
-            String password = new String(passwordField.getPassword());
-            if (remember.isSelected()) {
-                try {
-                    WifiCredentialsFile.write(savedCred, ssid, passwordField.getPassword(), chosen[1], address);
-                } catch (IOException ex) {
-                    System.out.println("Could not save Wi-Fi settings: " + ex);
-                }
-            }
-            ProgrammingLog.log("Settings: SSID \"" + ssid + "\", password " + ProgrammingLog.describePassword(password)
-                    + ", server " + address + ":" + port);
-
-            if (!host.firewallAllows(port, wizard)) {
-                return;
-            }
-
-            SerialTransmitter st;
-            try {
-                st = host.transmitter();
-            } catch (Exception ex) {
-                st = null;
-            }
-            ProgrammingLog.log("Transmitter: " + (st == null ? "none" : st.getType() + " on " + st.getPortName()));
-            if (st == null || !"Transmitter".equals(st.getType())) {
-                wizard.message(st == null ? "No transmitter" : "That board is a receiver",
-                        "Plug in a transmitter and try again.", WifiProgrammingDialogs.Tone.DANGER);
-                return;
-            }
+            String address = net.address();
+            int port = net.port();
+            String ssid = net.ssid();
+            String password = net.password();
+            SerialTransmitter st = net.transmitter();
             wizard.close();
 
             FirmwareUpdateSession session = new FirmwareUpdateSession(host, fw, st, ssid, password, address, port);

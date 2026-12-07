@@ -98,6 +98,16 @@ public class ProgrammingTrackerWindow extends JFrame {
                         "The last try failed (see below); the board tries again on the next broadcast, up to 3 times",
                         "Restarted on the new firmware and confirmed it",
                         "Already runs this firmware"});
+
+        /** Board IDs from the units' labels: blue = got a new ID this session, green = already had the right one. */
+        static final Wording BOARD_IDS = new Wording("Board ID Assignment", "Assigning", "assigned", "Stop",
+                new String[] {"Not yet", "Asked", "Problem", "ID changed", "Already right"},
+                new String[] {
+                        "No unit with this label has asked yet",
+                        "Sent the ID; waiting for the unit to confirm it saved it",
+                        "This unit was left as it is (see below)",
+                        "Saved the new ID and position, and confirmed it",
+                        "Already had this ID and position"});
     }
 
     private static final class Board {
@@ -106,6 +116,7 @@ public class ProgrammingTrackerWindow extends JFrame {
         State state;
         long since;
         String note;   // OD3: extra detail for the tooltip (why a firmware update failed, ...)
+        String idText;   // the line under the label; null: "ID <id>"
 
         Board(int id, String label, State state, long since) {
             this.id = id;
@@ -162,6 +173,11 @@ public class ProgrammingTrackerWindow extends JFrame {
         w.version = version == null ? "" : version;
         w.refreshAll();
         return w;
+    }
+
+    /** The same window for board ID assignment: one tile per board in the show, under the ID it gets. */
+    public static ProgrammingTrackerWindow forBoardIds(Component owner, String ssid, List<LEDStrip> strips, Runnable stopAction) {
+        return new ProgrammingTrackerWindow(owner, ssid, strips, java.util.Collections.emptySet(), stopAction, Wording.BOARD_IDS);
     }
 
     private ProgrammingTrackerWindow(Component owner, String ssid, List<LEDStrip> strips, Set<Integer> previouslyProgrammed,
@@ -395,6 +411,17 @@ public class ProgrammingTrackerWindow extends JFrame {
             Board b = byId.get(id);
             if (b != null) {
                 b.note = note;
+                grid.repaint();
+            }
+        });
+    }
+
+    /** Replaces the "ID n" line under a board's label (e.g. "Not in show"); null puts it back. */
+    public void setIdText(int id, String text) {
+        onEdt(() -> {
+            Board b = byId.get(id);
+            if (b != null) {
+                b.idText = text;
                 grid.repaint();
             }
         });
@@ -869,7 +896,8 @@ public class ProgrammingTrackerWindow extends JFrame {
         String tooltip(Board b) {
             String when = b.state == State.WAITING || b.state == State.PREVIOUS ? ""
                     : " (" + agoText(System.currentTimeMillis() - b.since) + ")";
-            return "<html><b>" + escape(b.label) + "</b> &nbsp;&middot;&nbsp; board ID " + b.id
+            return "<html><b>" + escape(b.label) + "</b> &nbsp;&middot;&nbsp; "
+                    + (b.idText != null ? escape(b.idText) : "board ID " + b.id)
                     + "<br>" + wording.title(b.state) + when
                     + (b.note == null || b.note.isEmpty() ? "" : "<br>" + escape(b.note))
                     + "<br><span style='color:gray'>" + wording.meaning(b.state) + "</span></html>";
@@ -934,7 +962,7 @@ public class ProgrammingTrackerWindow extends JFrame {
                 g2.drawString(label, r.x + (r.width - lm.stringWidth(label)) / 2, textTop + lm.getAscent());
                 g2.setFont(idf);
                 g2.setColor(mutedColor());
-                String id = "ID " + b.id;
+                String id = b.idText != null ? fit(b.idText, im, r.width - 12) : "ID " + b.id;
                 g2.drawString(id, r.x + (r.width - im.stringWidth(id)) / 2, textTop + lm.getHeight() + im.getAscent());
             }
             g2.dispose();
