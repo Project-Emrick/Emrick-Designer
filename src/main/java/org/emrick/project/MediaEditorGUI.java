@@ -1007,17 +1007,18 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         stopShowItem = new JMenuItem("Stop show");
         stopShowItem.setEnabled(false);
         runMenu.add(stopShowItem);
+        // The Wi-Fi jobs, in the order they are run before a show: firmware, board IDs, then the show itself.
+        // Each one is stopped from its own window (Stop, or closing it), so the menu has no Stop items for them.
         runMenu.addSeparator();
-        runWebServer = new JMenuItem("Run Web Server");
-        stopWebServer = new JMenuItem("Stop Web Server");
-        runMenu.add(runWebServer);
-        runMenu.add(stopWebServer);
-        // OD2: firmware update over Wi-Fi (FirmwareUpdateSession has the whole flow)
-        runMenu.addSeparator();
-        JMenuItem updateFirmwareItem = new JMenuItem("Update Firmware over Wi-Fi");
+        JMenuItem updateFirmwareItem = new JMenuItem("Update Firmware over Wi-Fi");   // OD2
         runMenu.add(updateFirmwareItem);
         JMenuItem assignIdsItem = new JMenuItem("Assign Board IDs over Wi-Fi");
         runMenu.add(assignIdsItem);
+        runWebServer = new JMenuItem("Offload Show over Wi-Fi");   // the programming web server
+        runMenu.add(runWebServer);
+        // Not in the menu any more (the programming window stops the server); kept because the code that
+        // starts and stops the server still enables and disables it
+        stopWebServer = new JMenuItem("Stop Show Programming");
         FirmwareUpdateSession.Host wifiJobHost = new FirmwareUpdateSession.Host() {
             public JFrame frame() { return frame; }
             public java.util.List<LEDStrip> strips() {
@@ -1045,12 +1046,12 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
         // Option Action Listeners
         runWebServer.addActionListener(e -> {
             if (FirmwareUpdateSession.isRunning()) {   // OD2: same port
-                WifiProgrammingDialogs.message(frame, "Run Web Server", "A firmware update is running",
+                WifiProgrammingDialogs.message(frame, "Offload Show", "A firmware update is running",
                         "Stop the firmware update first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
                 return;
             }
             if (BoardIdSession.isRunning()) {
-                WifiProgrammingDialogs.message(frame, "Run Web Server", "Board ID assignment is running",
+                WifiProgrammingDialogs.message(frame, "Offload Show", "Board ID assignment is running",
                         "Stop the board ID assignment first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
                 return;
             }
@@ -2127,7 +2128,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
     private void exportShowThenStartServer(File exported) {
         final ThemedLoadingDialog loading = new ThemedLoadingDialog(
                 frame,
-                "Run Web Server",
+                "Offload Show",
                 "WIRELESS PROGRAMMING",
                 "Building the show...",
                 "Building each board's show from the open project. Large shows can take a while.",
@@ -2173,7 +2174,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
                     cause.printStackTrace();
                     ProgrammingLog.log("FAILED to build the show: " + cause);
                     ProgrammingLog.end();
-                    WifiProgrammingDialogs.message(frame, "Run Web Server", "Could not build the show",
+                    WifiProgrammingDialogs.message(frame, "Offload Show", "Could not build the show",
                             "Building the show for Wi-Fi programming failed: " + cause.getMessage(),
                             WifiProgrammingDialogs.Tone.DANGER);
                     return;
@@ -2509,7 +2510,7 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             stopWebServer.setEnabled(false);
             runWebServer.setEnabled(true);
             wizard.close();
-            WifiProgrammingDialogs.message(frame, "Run Web Server", "Could not start the server",
+            WifiProgrammingDialogs.message(frame, "Offload Show", "Could not start the server",
                     "Port " + port + " could not be used (" + ioe.getMessage() + "). Is another copy of Emrick Designer "
                             + "running? Close it, or choose another port.", WifiProgrammingDialogs.Tone.DANGER);
         } finally {

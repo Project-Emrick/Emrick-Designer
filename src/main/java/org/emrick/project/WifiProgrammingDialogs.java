@@ -667,9 +667,27 @@ final class WifiProgrammingDialogs {
             }
         }
 
-        private JComponent tokenCard(int token, boolean showCopy) {
-            JLabel value = new JLabel(String.valueOf(token));
+        /** The token in a card: selectable (mouse, Ctrl+C, right-click Copy) with a Copy button. */
+        private JComponent tokenCard(int token, boolean fresh) {
+            JTextField value = new JTextField(String.valueOf(token));
+            value.setEditable(false);
+            value.setBorder(BorderFactory.createEmptyBorder());
+            value.setOpaque(false);
             value.setFont(new Font(Font.MONOSPACED, Font.BOLD, Math.round(baseFont().getSize2D() + 12)));
+            value.setCursor(Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR));
+            JPopupMenu menu = new JPopupMenu();
+            JMenuItem copyItem = new JMenuItem("Copy");
+            copyItem.addActionListener(e -> {
+                if (value.getSelectedText() == null || value.getSelectedText().isEmpty()) {
+                    value.selectAll();
+                }
+                value.copy();
+            });
+            JMenuItem selectAll = new JMenuItem("Select all");
+            selectAll.addActionListener(e -> value.selectAll());
+            menu.add(copyItem);
+            menu.add(selectAll);
+            value.setComponentPopupMenu(menu);
             JPanel row = new JPanel(new BorderLayout(12, 0)) {
                 @Override
                 protected void paintComponent(Graphics g) {
@@ -684,17 +702,15 @@ final class WifiProgrammingDialogs {
             row.setOpaque(false);
             row.setBorder(new EmptyBorder(12, 16, 12, 12));
             row.add(value, BorderLayout.CENTER);
-            if (showCopy) {
-                JButton copy = new JButton("Copy");
-                copy.addActionListener(e -> {
-                    Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(String.valueOf(token)), null);
-                    copy.setText("Copied");
-                });
-                JPanel copyHolder = new JPanel(new GridBagLayout());
-                copyHolder.setOpaque(false);
-                copyHolder.add(copy);
-                row.add(copyHolder, BorderLayout.EAST);
-            }
+            JButton copy = new JButton("Copy");
+            copy.addActionListener(e -> {
+                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(String.valueOf(token)), null);
+                copy.setText("Copied");
+            });
+            JPanel copyHolder = new JPanel(new GridBagLayout());
+            copyHolder.setOpaque(false);
+            copyHolder.add(copy);
+            row.add(copyHolder, BorderLayout.EAST);
             row.setAlignmentX(Component.LEFT_ALIGNMENT);
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
             return row;
