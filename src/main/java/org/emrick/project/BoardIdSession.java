@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -28,10 +27,86 @@ import java.util.concurrent.Executors;
  * </ul>
  * A unit whose ID changes keeps its stored show; its show token goes to 0, so the next Wi-Fi programming loads
  * the show for its new ID.
+ * <p>
+ * Units stay on from case to case, and the server may be restarted halfway through a show. So that a restart
+ * doesn't send every unit already done to the router at once, the broadcast token comes from the show's
+ * label -> ID map ({@link #tokenFor}): the same show always sends the same token, and a unit that finished
+ * that assignment (or was told its label isn't in the show) keeps the token and stays off Wi-Fi for it.
+ * A show edited after units finished (a performer added at the end, colors, ...) keeps the last session's
+ * token when every unit that finished still gets the same ID and position ({@link #chooseToken}), so only the
+ * units that haven't finished ask; when any of them would get another ID or position, every unit asks again.
+ * Designer remembers those units in {@value #KNOWN_FILE} to show them as done.
  */
 final class BoardIdSession {
 
     private static BoardIdSession running;
+
+    /**
+     * "token state label mac id position" per line, state done / not-in-show / no-label (id and position "-"
+     * unless done): units that stay quiet for that token. The newest line is last.
+     */
+    static final String KNOWN_FILE = "assignedBoards.txt";
+
+    /**
+     * The broadcast token for assigning IDs from these boards: the same for the same labels, IDs and positions
+     * (whatever the order), different when any of them changes. 1 .. Integer.MAX_VALUE.
+     */
+    /**
+     * The token for a session: the last session's (the newest line of {@value #KNOWN_FILE}) if every unit that
+     * finished it would get the same ID and position from these boards, and every unit told its label isn't in
+     * the show still isn't in it; otherwise {@link #tokenFor}. Only units remembered on this PC are checked.
+     */
+    static long chooseToken(List<LEDStrip> strips, List<String> knownLines) {
+        long fresh = tokenFor(strips);
+        String last = null;
+        for (String line : knownLines) {
+            String[] p = line.trim().split("\\s+");
+            if (p.length == 6) {
+                last = p[0];
+            }
+        }
+        if (last == null || last.equals(String.valueOf(fresh))) {
+            return fresh;
+        }
+        Map<String, LEDStrip> byLabel = new HashMap<>();
+        for (LEDStrip s : strips) {
+            byLabel.put(key(s.getLabel()), s);
+        }
+        if (duplicateLabels(strips).size() > 0) {
+            return fresh;
+        }
+        for (String line : knownLines) {
+            String[] p = line.trim().split("\\s+");
+            if (p.length != 6 || !p[0].equals(last)) {
+                continue;
+            }
+            LEDStrip s = byLabel.get(key(p[2]));
+            if ("done".equals(p[1])) {
+                if (s == null || !String.valueOf(s.getId()).equals(p[4]) || !positionFor(s).equals(p[5])) {
+                    return fresh;   // this unit would get another ID or position (or was taken out of the show)
+                }
+            } else if ("not-in-show".equals(p[1]) && s != null) {
+                return fresh;       // its label is in the show now
+            }
+        }
+        try {
+            return Long.parseLong(last);
+        } catch (NumberFormatException e) {
+            return fresh;
+        }
+    }
+
+    static long tokenFor(List<LEDStrip> strips) {
+        List<String> lines = new ArrayList<>();
+        for (LEDStrip s : strips) {
+            lines.add(key(s.getLabel()) + "=" + s.getId() + "," + positionFor(s));
+        }
+        Collections.sort(lines);
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(String.join("\n", lines).getBytes(StandardCharsets.UTF_8));
+        long token = crc.getValue() & 0x7FFFFFFFL;
+        return token == 0 ? 1 : token;
+    }
 
     /** True while an assignment is running (Wi-Fi programming and firmware updates must wait: same port). */
     static synchronized boolean isRunning() {
@@ -56,8 +131,8 @@ final class BoardIdSession {
         String title = "Board ID Assignment";
         if (host.programmingRunning() || FirmwareUpdateSession.isRunning()) {
             WifiProgrammingDialogs.message(host.frame(), title,
-                    host.programmingRunning() ? "Wi-Fi programming is running" : "A firmware update is running",
-                    (host.programmingRunning() ? "Stop the web server" : "Stop the firmware update")
+                    host.programmingRunning() ? "A show offload is running" : "A firmware update is running",
+                    (host.programmingRunning() ? "Stop the show offload" : "Stop the firmware update")
                             + " first: both use the same port.", WifiProgrammingDialogs.Tone.WARNING);
             return;
         }
@@ -141,7 +216,8 @@ final class BoardIdSession {
     private final String password;
     private final String address;
     private final int port;
-    private final long token = new SecureRandom().nextInt(Integer.MAX_VALUE - 1) + 1;
+    private final long token;
+    private final java.io.File knownFile;
     private final List<LEDStrip> strips;
     private final Map<String, LEDStrip> byLabel = new HashMap<>();
     private final java.util.Set<String> showDuplicates;
@@ -157,10 +233,16 @@ final class BoardIdSession {
     private javax.swing.Timer ticker;
     private boolean ended;
 
+    private BoardIdSession(FirmwareUpdateSession.Host host, SerialTransmitter transmitter, String ssid, String password,
+                           String address, int port) {
+        this(host, transmitter, ssid, password, address, port, new java.io.File(PathConverter.pathConverter(KNOWN_FILE, false)));
+    }
+
     /** Package-private for the test: transmitter may be null when only the server runs ({@link #startHttp}). */
     BoardIdSession(FirmwareUpdateSession.Host host, SerialTransmitter transmitter, String ssid, String password,
-                   String address, int port) {
+                   String address, int port, java.io.File knownFile) {
         this.host = host;
+        this.knownFile = knownFile;
         this.transmitter = transmitter;
         this.ssid = ssid;
         this.password = password;
@@ -171,6 +253,11 @@ final class BoardIdSession {
         for (LEDStrip s : strips) {
             byLabel.put(key(s.getLabel()), s);
         }
+        this.token = chooseToken(strips, readKnownLines(knownFile));
+    }
+
+    long tokenForTest() {
+        return token;
     }
 
     void startHttp() throws IOException {
@@ -204,6 +291,26 @@ final class BoardIdSession {
             if (showDuplicates.contains(key(s.getLabel()))) {
                 window.markIncomplete(s.getId());
                 window.setNote(s.getId(), "The show has more than one board with this label");
+            }
+        }
+        List<String[]> known = knownForThisShow();
+        ProgrammingLog.log("Token " + token + (token == tokenFor(strips) ? " (from the show's labels and IDs)"
+                : " (the last session's: every unit that finished it keeps its ID and position)")
+                + "; units already done with it: " + known.size());
+        for (String[] k : known) {
+            String state = k[1], label = k[2], mac = k[3];
+            LEDStrip s = byLabel.get(key(label));
+            if ("done".equals(state) && s != null) {
+                done.add(s.getId());
+                claimedBy.putIfAbsent(key(label), mac);
+                window.markPrevious(s.getId());
+                window.setNote(s.getId(), "Done in an earlier session; the unit stays off Wi-Fi for this show");
+            } else if ("not-in-show".equals(state)) {
+                extraTile(mac, label, "Not in show", "No board in this show is labelled " + label
+                        + " (found in an earlier session). Left as it is.");
+            } else if ("no-label".equals(state)) {
+                extraTile(mac, "No label", "MAC " + shortMac(mac),
+                        "Has no label (found in an earlier session). Give it one with Modify Board.");
             }
         }
         window.setVisible(true);
@@ -319,6 +426,7 @@ final class BoardIdSession {
             ProgrammingLog.log(who + ": has no label; left as it is");
             extraTile(mac, "No label", "MAC " + shortMac(mac),
                     "Has no label, so it can't be matched to a board. Give it one with Modify Board. Board ID now: " + curId);
+            remember("no-label", "-", mac, "-", "-");
             return new String[] {"404", "no-label"};
         }
         String k = key(label);
@@ -327,6 +435,7 @@ final class BoardIdSession {
             ProgrammingLog.log(who + ": label not in this show; left as it is");
             extraTile(mac, label, "Not in show",
                     "No board in this show is labelled " + label + ". Left as it is (board ID " + curId + ").");
+            remember("not-in-show", label, mac, "-", "-");
             return new String[] {"404", "not-in-show"};
         }
         if (showDuplicates.contains(k)) {
@@ -371,6 +480,7 @@ final class BoardIdSession {
         Integer first = firstOldId.get(k);
         boolean changed = "changed".equals(how) || (first != null && first != s.getId());
         done.add(s.getId());
+        remember("done", key(label), mac, String.valueOf(s.getId()), positionFor(s));
         int was = first != null ? first : old;
         ProgrammingLog.log(label + " [" + mac + ", " + remote + "]: " + (changed ? "SAVED ID " + id + " (was " + was + ")" : "already had ID " + id));
         if (changed) {
@@ -395,6 +505,55 @@ final class BoardIdSession {
         ui(w -> w.markIncomplete(t));
         ui(w -> w.setIdText(t, idText));
         ui(w -> w.setNote(t, note));
+    }
+
+    // ------------------------------------------------------------------ units done with this token (assignedBoards.txt)
+
+    private static List<String> readKnownLines(java.io.File file) {
+        if (file == null || !file.exists()) {
+            return new ArrayList<>();
+        }
+        try {
+            return java.nio.file.Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            System.out.println("Could not read " + KNOWN_FILE + ": " + e);
+            return new ArrayList<>();
+        }
+    }
+
+    /** {token, state, label, mac, id, position} of the lines for this session's token. */
+    private List<String[]> knownForThisShow() {
+        List<String[]> out = new ArrayList<>();
+        for (String line : readKnownLines(knownFile)) {
+            String[] p = line.trim().split("\\s+");
+            if (p.length == 6 && p[0].equals(String.valueOf(token))) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** One line per unit (by MAC): what it last finished. Lines for other tokens (other shows) are kept. */
+    private synchronized void remember(String state, String label, String mac, String id, String position) {
+        if (knownFile == null || mac.isEmpty()) {
+            return;
+        }
+        String cleanLabel = label.isEmpty() ? "-" : label.replaceAll("\\s+", "");
+        try {
+            List<String> keep = new ArrayList<>();
+            if (knownFile.exists()) {
+                for (String line : java.nio.file.Files.readAllLines(knownFile.toPath(), StandardCharsets.UTF_8)) {
+                    String[] p = line.trim().split("\\s+");
+                    if (p.length == 6 && !(p[0].equals(String.valueOf(token)) && p[3].equalsIgnoreCase(mac))) {
+                        keep.add(line.trim());
+                    }
+                }
+            }
+            keep.add(token + " " + state + " " + cleanLabel + " " + mac + " " + id + " " + position);
+            java.nio.file.Files.write(knownFile.toPath(), keep, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            System.out.println("Could not write " + KNOWN_FILE + ": " + e);
+        }
     }
 
     /** Units left as they are this session, for the test: tile count. */
