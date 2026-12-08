@@ -227,6 +227,8 @@ final class BoardIdSession {
     private final Map<String, Integer> extraTiles = new HashMap<>();    // MAC -> tile of a unit left as it is
     private int nextExtraTile = -1;
     private final ExecutorService broadcaster = Executors.newSingleThreadExecutor();
+    /** A broadcast is still being sent to the transmitter: the next one waits for it rather than queueing up. */
+    private final java.util.concurrent.atomic.AtomicBoolean sending = new java.util.concurrent.atomic.AtomicBoolean();
     private final ResendSchedule resends = new ResendSchedule();
     private HttpServer server;
     private ProgrammingTrackerWindow window;
@@ -341,13 +343,23 @@ final class BoardIdSession {
         if (!active) {
             ProgrammingLog.log("WARNING: server address " + address + " is not on an active network adapter of this PC");
         }
+        if (!sending.compareAndSet(false, true)) {
+            ProgrammingLog.log(what + " skipped: the last broadcast is still being sent to the transmitter");
+            return;
+        }
         window.broadcastSent();
         broadcaster.execute(() -> {
             try {
-                transmitter.sendAssignIds(address, ssid, password, port, token);
-                ProgrammingLog.log(what + " sent: assign board IDs, token " + token + ", from " + address + ":" + port);
+                if (transmitter.sendAssignIds(address, ssid, password, port, token)) {
+                    ProgrammingLog.log(what + " sent: assign board IDs, token " + token + ", from " + address + ":" + port);
+                } else {
+                    ProgrammingLog.log(what + " FAILED: could not write to the transmitter (unplugged, or it stopped"
+                            + " responding?); tried again on the next resend");
+                }
             } catch (Exception ex) {
                 ProgrammingLog.log(what + " FAILED: " + ex);
+            } finally {
+                sending.set(false);
             }
         });
     }

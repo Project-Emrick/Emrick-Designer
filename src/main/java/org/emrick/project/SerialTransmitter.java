@@ -37,20 +37,99 @@ public class SerialTransmitter {
         this.type = type;
     }
 
+    /** How long a write may take no bytes before it counts as failed (the transmitter stopped reading USB). */
+    static final long WRITE_STALL_MS = 3000;
+
+    /** Where writeFully writes: SerialPort.writeBytes(buffer, count, offset), or a fake in the test. */
+    interface ByteSink {
+        int write(byte[] data, int count, int offset);
+    }
+
     /**
      * Writes every byte, looping in case the driver accepts only part of the buffer in one call.
      * @return number of bytes written, or -1 on failure
      */
     private static int writeFully(SerialPort port, byte[] data) {
+        return writeFully(port::writeBytes, data, WRITE_STALL_MS, System::currentTimeMillis);
+    }
+
+    /**
+     * As above. Gives up (-1) when no byte has gone out for stallMs: before, a port that kept taking 0 bytes
+     * made this loop forever, and every later broadcast waited behind it (resends that never went out).
+     */
+    static int writeFully(ByteSink sink, byte[] data, long stallMs, java.util.function.LongSupplier clock) {
         int written = 0;
+        long lastProgress = clock.getAsLong();
         while (written < data.length) {
-            int n = port.writeBytes(data, data.length - written, written);
+            int n = sink.write(data, data.length - written, written);
             if (n < 0) {
                 return -1;
             }
-            written += n;
+            if (n > 0) {
+                written += n;
+                lastProgress = clock.getAsLong();
+            } else if (clock.getAsLong() - lastProgress >= stallMs) {
+                return -1;
+            } else {
+                try {
+                    Thread.sleep(5);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return -1;
+                }
+            }
         }
         return written;
+    }
+
+    /**
+     * Sends one broadcast command to the transmitter: open the port, write, wait for it to leave the PC,
+     * close. False (and the reason on the console) if the port didn't open, the write failed or stalled, or
+     * the whole send took longer than its limit: then the port is closed, so the next broadcast opens it
+     * fresh instead of waiting forever behind this one.
+     */
+    private boolean sendCommand(String what, String command) {
+        byte[] out = command.getBytes();
+        sp.clearRTS();
+        sp.clearDTR();
+        try {
+            Thread.sleep(250);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!sp.openPort()) {
+            System.out.println(what + ": could not open " + sp.getSystemPortName() + " (busy or unplugged)");
+            return false;
+        }
+        // A write blocked inside the serial driver can't be interrupted; closing the port ends it
+        java.util.concurrent.atomic.AtomicBoolean timedOut = new java.util.concurrent.atomic.AtomicBoolean();
+        long limitMs = 2 * WRITE_STALL_MS + 2000 + out.length;
+        Thread watchdog = new Thread(() -> {
+            try {
+                Thread.sleep(limitMs);
+                timedOut.set(true);
+                sp.closePort();
+            } catch (InterruptedException ignored) {
+            }
+        }, "Transmitter send limit");
+        watchdog.setDaemon(true);
+        watchdog.start();
+        int n;
+        try {
+            n = writeFully(sp, out);
+            if (n == out.length) {
+                drainOutput(sp, out.length);
+            }
+        } finally {
+            watchdog.interrupt();
+            sp.closePort();
+        }
+        boolean ok = n == out.length && !timedOut.get();
+        if (!ok) {
+            System.out.println(what + ": could not write to the transmitter on " + sp.getSystemPortName()
+                    + (timedOut.get() ? " (took longer than " + limitMs + " ms)" : " (it stopped taking bytes)"));
+        }
+        return ok;
     }
 
     /**
@@ -312,78 +391,38 @@ public class SerialTransmitter {
     }
 
     /** Sends the programming packet with what Windows reports as this PC's address (before D2). */
-    public synchronized void enterProgMode(String ssid, String password, int port, int id, long token, Color verificationColor) {
+    public synchronized boolean enterProgMode(String ssid, String password, int port, int id, long token, Color verificationColor) {
         try {
-            enterProgMode(InetAddress.getLocalHost().getHostAddress(), ssid, password, port, id, token, verificationColor);
+            return enterProgMode(InetAddress.getLocalHost().getHostAddress(), ssid, password, port, id, token, verificationColor);
         } catch (UnknownHostException uhe) {
             throw new RuntimeException(uhe);
         }
     }
 
-    /** D2: sends the programming packet telling units to download from serverAddress. */
-    public synchronized void enterProgMode(String serverAddress, String ssid, String password, int port, int id, long token, Color verificationColor) {
+    /** D2: sends the programming packet telling units to download from serverAddress. False if it didn't reach the transmitter. */
+    public synchronized boolean enterProgMode(String serverAddress, String ssid, String password, int port, int id, long token, Color verificationColor) {
         System.out.println("Programming broadcast: units download from " + serverAddress + ":" + port);
-        sp.clearRTS();
-        sp.clearDTR();
-        try {
-            Thread.sleep(250);
-        } catch(InterruptedException e) {
-            e.printStackTrace();
-        }
-        if (!sp.openPort()) {
-            System.out.println("Port is busy");
-        }
         String str = "p";
         str += serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + id + "\n"
                 + token + "\n" + verificationColor.getRed() + "\n" + verificationColor.getGreen() + "\n" + verificationColor.getBlue() + "\n";
-        //System.out.println(str.replaceAll("\n", ","));
-        byte[] out = str.getBytes();
-        writeFully(sp, out);
-        drainOutput(sp, out.length);
-        sp.closePort();
+        return sendCommand("Programming broadcast", str);
     }
 
     /**
      * OD2: tells units to update to firmware {@code commit}, downloading it from serverAddress:port. The
      * transmitter (command 'u', OT1) broadcasts FIRMWARE_UPDATE. The password is not printed.
      */
-    public synchronized void sendFirmwareUpdate(String serverAddress, String ssid, String password, int port, long token, String commit) {
+    public synchronized boolean sendFirmwareUpdate(String serverAddress, String ssid, String password, int port, long token, String commit) {
         System.out.println("Firmware update broadcast: " + commit + ", units download from " + serverAddress + ":" + port);
-        sp.clearRTS();
-        sp.clearDTR();
-        try {
-            Thread.sleep(250);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        if (!sp.openPort()) {
-            System.out.println("Port is busy");
-        }
         String str = "u" + serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + token + "\n" + commit + "\n";
-        byte[] out = str.getBytes();
-        writeFully(sp, out);
-        drainOutput(sp, out.length);
-        sp.closePort();
+        return sendCommand("Firmware update broadcast", str);
     }
 
     /** Board IDs over Wi-Fi: every unit asks the server at serverAddress:port for the ID its label has. */
-    public synchronized void sendAssignIds(String serverAddress, String ssid, String password, int port, long token) {
+    public synchronized boolean sendAssignIds(String serverAddress, String ssid, String password, int port, long token) {
         System.out.println("Board ID broadcast: units ask " + serverAddress + ":" + port);
-        sp.clearRTS();
-        sp.clearDTR();
-        try {
-            Thread.sleep(250);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        if (!sp.openPort()) {
-            System.out.println("Port is busy");
-        }
         String str = "a" + serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + token + "\n";
-        byte[] out = str.getBytes();
-        writeFully(sp, out);
-        drainOutput(sp, out.length);
-        sp.closePort();
+        return sendCommand("Board ID broadcast", str);
     }
 
     public void writeToSerialPort(String str) {
