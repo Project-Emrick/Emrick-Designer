@@ -8,13 +8,10 @@ package org.emrick.project;
  * Resends now come at most every {@link #RESEND_INTERVAL_MS}, timed from the last broadcast,
  * including the first one (before, the clock started when Designer opened, so the first resend
  * came at the first check, about 10 s after the start).
- * <p>
- * 30 s (was 45 s): the firmware's staggered start is now at most 4.5 s (10 slots), so a slow attempt
- * takes about 30 s, and a full case was finishing well inside each round.
  */
 public final class ResendSchedule {
     /** Minimum time between two programming broadcasts. */
-    public static final long RESEND_INTERVAL_MS = 30_000;
+    public static final long RESEND_INTERVAL_MS = 45_000;
 
     private final long intervalMs;
     private long lastBroadcastMs;

@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ResendScheduleTest {
     @Test
-    void theIntervalIs30Seconds() {
-        assertEquals(30_000, ResendSchedule.RESEND_INTERVAL_MS);
+    void theIntervalIs45Seconds() {
+        assertEquals(45_000, ResendSchedule.RESEND_INTERVAL_MS);
     }
 
     @Test
@@ -22,21 +22,21 @@ class ResendScheduleTest {
         ResendSchedule s = new ResendSchedule();
         s.broadcastSent(1_000_000);
 
-        // Designer's 10 s timer checks: no resend until more than 30 s after the first broadcast
+        // Designer's 10 s timer checks: no resend until more than 45 s after the first broadcast
         assertFalse(s.resendDue(1_010_000));
-        assertFalse(s.resendDue(1_020_000));
-        assertFalse(s.resendDue(1_030_000));
-        assertTrue(s.resendDue(1_030_001));
+        assertFalse(s.resendDue(1_040_000));
+        assertFalse(s.resendDue(1_045_000));
+        assertTrue(s.resendDue(1_045_001));
     }
 
     @Test
     void eachResendRestartsTheClock() {
         ResendSchedule s = new ResendSchedule();
         s.broadcastSent(0);
-        assertTrue(s.resendDue(35_000));
-        s.broadcastSent(35_000);
-        assertFalse(s.resendDue(65_000));
-        assertTrue(s.resendDue(65_001));
+        assertTrue(s.resendDue(50_000));
+        s.broadcastSent(50_000);
+        assertFalse(s.resendDue(90_000));
+        assertTrue(s.resendDue(95_001));
     }
 
     @Test
