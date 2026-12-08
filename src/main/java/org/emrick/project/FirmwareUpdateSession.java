@@ -402,8 +402,6 @@ final class FirmwareUpdateSession {
     final Semaphore downloadSlots = new Semaphore(MAX_DOWNLOADS);   // package-private for the test
     private final File knownFile;
     private final ExecutorService broadcaster = Executors.newSingleThreadExecutor();
-    /** A broadcast is still being sent to the transmitter: the next one waits for it rather than queueing up. */
-    private final java.util.concurrent.atomic.AtomicBoolean sending = new java.util.concurrent.atomic.AtomicBoolean();
     private final ResendSchedule resends = new ResendSchedule();
     private HttpServer server;
     private ProgrammingTrackerWindow window;
@@ -504,23 +502,13 @@ final class FirmwareUpdateSession {
         if (!active) {
             ProgrammingLog.log("WARNING: server address " + address + " is not on an active network adapter of this PC");
         }
-        if (!sending.compareAndSet(false, true)) {
-            ProgrammingLog.log(what + " skipped: the last broadcast is still being sent to the transmitter");
-            return;
-        }
         window.broadcastSent();
         broadcaster.execute(() -> {
             try {
-                if (transmitter.sendFirmwareUpdate(address, ssid, password, port, token, fw.commit())) {
-                    ProgrammingLog.log(what + " sent: update to " + fw.commit() + ", token " + token + ", from " + address + ":" + port);
-                } else {
-                    ProgrammingLog.log(what + " FAILED: could not write to the transmitter (unplugged, or it stopped"
-                            + " responding?); tried again on the next resend");
-                }
+                transmitter.sendFirmwareUpdate(address, ssid, password, port, token, fw.commit());
+                ProgrammingLog.log(what + " sent: update to " + fw.commit() + ", token " + token + ", from " + address + ":" + port);
             } catch (Exception ex) {
                 ProgrammingLog.log(what + " FAILED: " + ex);
-            } finally {
-                sending.set(false);
             }
         });
     }

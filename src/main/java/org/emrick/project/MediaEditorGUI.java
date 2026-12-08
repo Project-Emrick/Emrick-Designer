@@ -2490,10 +2490,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
             System.out.println("Starting Programming Mode");
             checkServerAddress();
-            boolean sent = serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
+            serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
             webServerFrame.broadcastSent();
-            ProgrammingLog.log(sent ? "Broadcast 1 sent (units download from " + serverAddress + ":" + port + ")"
-                    : "Broadcast 1 FAILED: could not write to the transmitter; tried again on the next resend");
+            ProgrammingLog.log("Broadcast 1 sent (units download from " + serverAddress + ":" + port + ")");
             started = true;
             // D3: resends are timed from this first broadcast
             resendSchedule = new ResendSchedule();
@@ -6063,10 +6062,9 @@ public class MediaEditorGUI extends Component implements ImportListener, ScrubBa
             if (resendSchedule.resendDue(System.currentTimeMillis())) {
                 SerialTransmitter serialTransmitter = comPortPrompt("Transmitter");
                 checkServerAddress();
-                boolean sent = serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
+                serialTransmitter.enterProgMode(serverAddress, ssid, password, port, currentID, token, verificationColor);
                 webServerFrame.broadcastSent();
-                ProgrammingLog.log(sent ? "Resend broadcast: " + missingSummary()
-                        : "Resend FAILED: could not write to the transmitter; tried again on the next resend");
+                ProgrammingLog.log("Resend broadcast: " + missingSummary());
                 resendSchedule.broadcastSent(System.currentTimeMillis());
             }
             noRequestTimer.setDelay(10000);
