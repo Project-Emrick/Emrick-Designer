@@ -38,8 +38,8 @@ class LookupPanel extends JPanel {
     private final JButton openProjectButton = DevUI.secondary("Open Project...");
 
     // Find a unit
-    private final JTextField labelField = DevUI.field(10, "e.g. T10L");
-    private final JTextField idField = DevUI.field(10, "e.g. 42");
+    private final JTextField labelField = org.emrick.project.QuietBackspace.install(DevUI.field(10, "e.g. T10L"));
+    private final JTextField idField = org.emrick.project.QuietBackspace.install(DevUI.field(10, "e.g. 42"));
     private final JLabel litId = new JLabel("-", SwingConstants.CENTER);
     private final JLabel litLabel = new JLabel(" ", SwingConstants.CENTER);
     private final Pill litPill = new Pill("Nothing lit", Tone.NEUTRAL);

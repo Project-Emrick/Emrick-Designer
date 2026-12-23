@@ -48,7 +48,23 @@ public final class UnitPort {
             }
         }
         ports.sort(Comparator.comparing(SerialPort::getSystemPortName));
+        // A unit that was unplugged takes what was learned about it along: the next unit plugged in often gets
+        // the same COM port (every receiver's USB bridge has the same serial number), and may be a different type
+        java.util.Set<String> present = new java.util.HashSet<>();
+        for (SerialPort p : ports) {
+            present.add(p.getSystemPortName());
+        }
+        knownTypes.keySet().removeIf(name -> !present.contains(name));
+        knownInfo.keySet().removeIf(name -> !present.contains(name));
+        openProblems.keySet().removeIf(name -> !present.contains(name));
         return ports;
+    }
+
+    /** Forgets what was learned about the unit on this port (it was unplugged, or a new unit appeared on it). */
+    public static void forget(String systemPortName) {
+        knownTypes.remove(systemPortName);
+        knownInfo.remove(systemPortName);
+        openProblems.remove(systemPortName);
     }
 
     /** @return a fresh handle for the port with this system name (e.g. COM12), or null if it's gone */
@@ -141,6 +157,40 @@ public final class UnitPort {
 
     // ---------------------------------------------------------------- low level
 
+    // Why each port last failed to open, in plain words (cleared when it opens)
+    private static final ConcurrentHashMap<String, String> openProblems = new ConcurrentHashMap<>();
+
+    /**
+     * @return why the port last failed to open ("in use by another program", or Windows couldn't start the
+     * unit's USB connection), or null if it opened the last time it was tried
+     */
+    public static String openProblem(String systemPortName) {
+        return openProblems.get(systemPortName);
+    }
+
+    /** Short form of {@link #openProblem} for a status column. */
+    public static String openProblemShort(String systemPortName) {
+        String problem = openProblems.get(systemPortName);
+        if (problem == null) {
+            return "Port busy";
+        }
+        return problem.startsWith("In use") ? "In use elsewhere" : "Replug the unit";
+    }
+
+    /**
+     * Windows' reason for a failed open. Access denied (5) means another program has the port. Most other
+     * codes (file not found, device not functioning, ...) mean Windows' driver didn't start the USB-UART
+     * bridge: it happens after swapping units quickly, because every receiver's bridge has the same serial
+     * number. Only replugging the unit clears that.
+     */
+    static String describeOpenError(int code) {
+        if (code == 5) {
+            return "In use. Close any serial monitor, flasher or second Emrick Designer, then try again.";
+        }
+        return "Windows couldn't start this unit's USB connection (error " + code + "). "
+                + "Unplug the unit, wait 5 seconds, and plug it back in.";
+    }
+
     /** Opens the port without resetting the unit. */
     public static boolean open(SerialPort sp) {
         if (sp.isOpen()) {
@@ -150,8 +200,13 @@ public final class UnitPort {
         sp.clearDTR();
         sp.clearRTS();
         if (!sp.openPort()) {
+            String problem = describeOpenError(sp.getLastErrorCode());
+            if (!problem.equals(openProblems.put(sp.getSystemPortName(), problem))) {
+                System.out.println(sp.getSystemPortName() + ": couldn't open. " + problem);
+            }
             return false;
         }
+        openProblems.remove(sp.getSystemPortName());
         sp.clearDTR();
         sp.clearRTS();
         sp.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, 100, 0);
@@ -342,8 +397,8 @@ public final class UnitPort {
         try {
             sp.flushIOBuffers();
             write(sp, "q");
-            String quick = lettersIn(readFor(sp, 400));
-            if (quick.equals("r")) {
+            String quick = classify(new String(readFor(sp, 400), StandardCharsets.ISO_8859_1));
+            if (RECEIVER.equals(quick)) {
                 return RECEIVER;
             }
 
@@ -351,17 +406,17 @@ public final class UnitPort {
             reset(sp);
             sleep(300);
             sp.flushIOBuffers();
+            StringBuilder boot = new StringBuilder();
             long end = System.currentTimeMillis() + 3500;
             while (System.currentTimeMillis() < end) {
                 write(sp, "q");
-                // The reply is a single 'r' or 't' on its own. Requiring that avoids matching letters in
-                // the receiver's boot messages.
-                String reply = lettersIn(readFor(sp, 150));
-                if (reply.equals("r")) {
-                    return RECEIVER;
-                }
-                if (reply.equals("t")) {
-                    return TRANSMITTER;
+                String chunk = new String(readFor(sp, 150), StandardCharsets.ISO_8859_1);
+                boot.append(chunk);
+                // The reply often shares a read with boot messages (or error messages from a unit whose
+                // file system is broken), so look at everything read so far, not just this chunk
+                String type = classify(boot.toString());
+                if (!UNKNOWN.equals(type)) {
+                    return type;
                 }
             }
             return UNKNOWN;
@@ -372,15 +427,32 @@ public final class UnitPort {
         }
     }
 
-    private static String lettersIn(byte[] data) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : data) {
-            if (b > ' ' && b < 127) {
-                sb.append((char) b);
+    // The board-type reply: a lone 'r' or 't' (no letter right before or after it)
+    private static final java.util.regex.Pattern LONE_R = java.util.regex.Pattern.compile("(?<![A-Za-z])r(?![A-Za-z])");
+    private static final java.util.regex.Pattern LONE_T = java.util.regex.Pattern.compile("(?<![A-Za-z])t(?![A-Za-z])");
+    // Lines only receivers print at boot, old firmware included (transmitters print none of them)
+    private static final String[] RECEIVER_BOOT_TEXT = {"Emrick Receiver firmware", "Battery Calibration while ON",
+            "Light Boards:", "Calibrated Voltage:"};
+
+    /** @return the unit type that serial output proves, or {@link #UNKNOWN} */
+    static String classify(String text) {
+        for (String marker : RECEIVER_BOOT_TEXT) {
+            if (text.contains(marker)) {
+                return RECEIVER;
             }
         }
-        return sb.toString();
+        // Current firmware prints its version banner straight after the reply: "rEmrick Receiver..." is covered above
+        boolean r = LONE_R.matcher(text).find();
+        boolean t = LONE_T.matcher(text).find();
+        if (r && !t) {
+            return RECEIVER;
+        }
+        if (t && !r) {
+            return TRANSMITTER;
+        }
+        return UNKNOWN;
     }
+
 
     public static void sleep(long millis) {
         try {

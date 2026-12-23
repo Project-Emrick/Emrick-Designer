@@ -23,10 +23,11 @@ public class UnitInfo {
     public int packets;
     @SerializedName("verification_color")
     public String verificationColor;
+    // NaN when the unit didn't report a number (firmware prints null or, before 2026-12-06, nan)
     @SerializedName("battery_v")
-    public double batteryVolts;
+    public double batteryVolts = Double.NaN;
     @SerializedName("battery_pct")
-    public double batteryPercent;
+    public double batteryPercent = Double.NaN;
     public String state;
     public boolean debug;
     public String mac;
@@ -39,10 +40,14 @@ public class UnitInfo {
         if (line == null || !line.startsWith(UnitPort.INFO_PREFIX)) {
             return null;
         }
+        // A unit without battery calibration prints "nan" (or "inf"), which isn't JSON: read it as unknown (NaN)
+        String json = line.substring(UnitPort.INFO_PREFIX.length())
+                .replaceAll(":\\s*-?nan\\b", ":NaN")
+                .replaceAll(":\\s*-?inf\\b", ":NaN");
         try {
-            return GSON.fromJson(line.substring(UnitPort.INFO_PREFIX.length()), UnitInfo.class);
-        } catch (JsonSyntaxException e) {
-            return null;
+            return GSON.fromJson(json, UnitInfo.class);
+        } catch (JsonSyntaxException | NumberFormatException | IllegalStateException e) {
+            return null;   // never let one odd reply stop the caller (it used to leave windows stuck)
         }
     }
 

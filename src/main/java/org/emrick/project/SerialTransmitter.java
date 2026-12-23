@@ -29,6 +29,15 @@ public class SerialTransmitter {
     }
 
     /**
+     * A unit the hardware scan already identified. No probing: every probe can reset the unit, and the old
+     * constructor probed the first Emrick port again for every port scanned.
+     */
+    SerialTransmitter(SerialPort port, String type) {
+        this.sp = port;
+        this.type = type;
+    }
+
+    /**
      * Writes every byte, looping in case the driver accepts only part of the buffer in one call.
      * @return number of bytes written, or -1 on failure
      */
@@ -88,6 +97,11 @@ public class SerialTransmitter {
 
     public SerialPort getSerialPort() {
         return sp;
+    }
+
+    /** D10: the port's name (e.g. COM5), for the programming log. */
+    public String getPortName() {
+        return sp == null ? "no port" : sp.getSystemPortName();
     }
 
     public String getType() {
@@ -244,24 +258,44 @@ public class SerialTransmitter {
             }
         }
 
-        if (s != null) {
-            if (s.getDescriptivePortName().toLowerCase().contains("cp210x")) {
-                // Same probe Developer Mode uses: it retries through the boot window and ignores boot
-                // messages, where a single timed read could miss the reply and report no board.
-                String owner = UnitPort.ownerOf(s.getSystemPortName());
-                if (owner != null) {
-                    System.out.println("Port is busy: " + s.getSystemPortName() + " is in use by Developer Mode (" + owner + ")");
-                    return "";
-                }
-                String type = UnitPort.probeType(s);
-                if (UnitPort.UNKNOWN.equals(type)) {
-                    System.out.println("No board type reply on " + s.getSystemPortName());
-                    return "";
-                }
-                return type;
-            }
+        return s == null ? "" : probeBoardType(s);
+    }
+
+    /**
+     * Same probe Developer Mode uses: it retries through the boot window and ignores boot messages, where a
+     * single timed read could miss the reply and report no board.
+     *
+     * @return "Transmitter", "Receiver", or "" (not an Emrick unit, busy, or not answering)
+     */
+    static String probeBoardType(SerialPort s) {
+        if (!s.getDescriptivePortName().toLowerCase().contains("cp210x")) {
+            return "";
         }
-        return "";
+        String owner = UnitPort.ownerOf(s.getSystemPortName());
+        if (owner != null) {
+            // Developer Mode is using it and already knows what it is
+            String known = UnitPort.knownType(s.getSystemPortName());
+            System.out.println(s.getSystemPortName() + " is in use by Developer Mode (" + owner + ")"
+                    + (known != null && !UnitPort.UNKNOWN.equals(known) ? "; it found a " + known : ""));
+            return known != null && !UnitPort.UNKNOWN.equals(known) ? known : "";
+        }
+        // Reserve the port so Developer Mode doesn't read the unit while this probe resets it (and the reverse)
+        if (!UnitPort.claim(s.getSystemPortName(), "Hardware scan")) {
+            String known = UnitPort.knownType(s.getSystemPortName());
+            return known != null && !UnitPort.UNKNOWN.equals(known) ? known : "";
+        }
+        String type;
+        try {
+            type = UnitPort.probeType(s);
+        } finally {
+            UnitPort.release(s.getSystemPortName(), "Hardware scan");
+        }
+        if (UnitPort.UNKNOWN.equals(type)) {
+            String problem = UnitPort.openProblem(s.getSystemPortName());
+            System.out.println("No board type reply on " + s.getSystemPortName() + (problem != null ? ": " + problem : ""));
+            return "";
+        }
+        return type;
     }
 
     public void writeSet(int set) {
@@ -277,7 +311,18 @@ public class SerialTransmitter {
         sp.closePort();
     }
 
+    /** Sends the programming packet with what Windows reports as this PC's address (before D2). */
     public synchronized void enterProgMode(String ssid, String password, int port, int id, long token, Color verificationColor) {
+        try {
+            enterProgMode(InetAddress.getLocalHost().getHostAddress(), ssid, password, port, id, token, verificationColor);
+        } catch (UnknownHostException uhe) {
+            throw new RuntimeException(uhe);
+        }
+    }
+
+    /** D2: sends the programming packet telling units to download from serverAddress. */
+    public synchronized void enterProgMode(String serverAddress, String ssid, String password, int port, int id, long token, Color verificationColor) {
+        System.out.println("Programming broadcast: units download from " + serverAddress + ":" + port);
         sp.clearRTS();
         sp.clearDTR();
         try {
@@ -289,13 +334,52 @@ public class SerialTransmitter {
             System.out.println("Port is busy");
         }
         String str = "p";
-        try {
-            str += InetAddress.getLocalHost().getHostAddress() + "\n" + ssid + "\n" + password + "\n" + port + "\n" + id + "\n"
-                    + token + "\n" + verificationColor.getRed() + "\n" + verificationColor.getGreen() + "\n" + verificationColor.getBlue() + "\n";
-        } catch (UnknownHostException uhe) {
-            throw new RuntimeException(uhe);
-        }
+        str += serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + id + "\n"
+                + token + "\n" + verificationColor.getRed() + "\n" + verificationColor.getGreen() + "\n" + verificationColor.getBlue() + "\n";
         //System.out.println(str.replaceAll("\n", ","));
+        byte[] out = str.getBytes();
+        writeFully(sp, out);
+        drainOutput(sp, out.length);
+        sp.closePort();
+    }
+
+    /**
+     * OD2: tells units to update to firmware {@code commit}, downloading it from serverAddress:port. The
+     * transmitter (command 'u', OT1) broadcasts FIRMWARE_UPDATE. The password is not printed.
+     */
+    public synchronized void sendFirmwareUpdate(String serverAddress, String ssid, String password, int port, long token, String commit) {
+        System.out.println("Firmware update broadcast: " + commit + ", units download from " + serverAddress + ":" + port);
+        sp.clearRTS();
+        sp.clearDTR();
+        try {
+            Thread.sleep(250);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!sp.openPort()) {
+            System.out.println("Port is busy");
+        }
+        String str = "u" + serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + token + "\n" + commit + "\n";
+        byte[] out = str.getBytes();
+        writeFully(sp, out);
+        drainOutput(sp, out.length);
+        sp.closePort();
+    }
+
+    /** Board IDs over Wi-Fi: every unit asks the server at serverAddress:port for the ID its label has. */
+    public synchronized void sendAssignIds(String serverAddress, String ssid, String password, int port, long token) {
+        System.out.println("Board ID broadcast: units ask " + serverAddress + ":" + port);
+        sp.clearRTS();
+        sp.clearDTR();
+        try {
+            Thread.sleep(250);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!sp.openPort()) {
+            System.out.println("Port is busy");
+        }
+        String str = "a" + serverAddress + "\n" + ssid + "\n" + password + "\n" + port + "\n" + token + "\n";
         byte[] out = str.getBytes();
         writeFully(sp, out);
         drainOutput(sp, out.length);

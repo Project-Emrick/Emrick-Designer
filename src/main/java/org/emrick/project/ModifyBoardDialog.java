@@ -212,7 +212,7 @@ public class ModifyBoardDialog {
         }
         if (writeLabel.isSelected()) {
             String label = labelField.getText().trim();
-            if (label.isEmpty() || label.length() > 16 || !label.matches("[PASCRTME&U+nOY@$^F][0-9]{1,2}[LR]")) {
+            if (label.isEmpty() || label.length() > 16 || !label.matches("[PASCRTME&U+nOY@$^F][0-9]{1,3}[LR]")) {
                 return "Board label must be in valid format, e.g. T10L.";
             }
         }
@@ -277,6 +277,7 @@ public class ModifyBoardDialog {
         List<String> problems = new ArrayList<>();
         UnitInfo[] after = {null};
         new Thread(() -> {
+          try {
             if (doId) {
                 SwingUtilities.invokeLater(() -> step.setText("Writing board ID " + id + "..."));
                 st.writeBoardID(id, position(doLabel ? label : "", Integer.parseInt(id)));
@@ -295,6 +296,11 @@ public class ModifyBoardDialog {
             }
             SwingUtilities.invokeLater(() -> step.setText("Checking the board..."));
             after[0] = st.getSerialPort() == null ? null : UnitPort.queryInfo(st.getSerialPort(), 6000);
+          } catch (RuntimeException ex) {
+            problems.add("Something went wrong talking to the board: " + ex);
+            ex.printStackTrace();
+          } finally {
+            // Always close the progress window and say what happened, even if a step failed
             SwingUtilities.invokeLater(() -> {
                 progress.dispose();
                 StringBuilder message = new StringBuilder();
@@ -309,6 +315,7 @@ public class ModifyBoardDialog {
                 JOptionPane.showMessageDialog(owner, message.toString(), "Modify Board",
                         problems.isEmpty() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
             });
+          }
         }, "Modify Board write").start();
         progress.setVisible(true);
     }

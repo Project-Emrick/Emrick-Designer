@@ -57,7 +57,7 @@ class UnitsPanel extends JPanel {
         t.setDaemon(true);
         return t;
     });
-    private final Timer plugWatcher = new Timer(1500, e -> checkForPlugChanges());
+    private final Timer plugWatcher = new Timer(500, e -> checkForPlugChanges());
 
     UnitsPanel(DevModeHost host) {
         super(new BorderLayout(0, DevUI.GAP));
@@ -130,9 +130,16 @@ class UnitsPanel extends JPanel {
         for (SerialPort sp : UnitPort.emrickPorts()) {
             present.add(sp.getSystemPortName());
         }
-        boolean changed = rows.keySet().removeIf(port -> !present.contains(port));
+        boolean changed = rows.keySet().removeIf(port -> {
+            if (present.contains(port)) {
+                return false;
+            }
+            UnitPort.forget(port);   // unplugged: the next unit on this port is read from scratch
+            return true;
+        });
         for (String port : present) {
             if (!rows.containsKey(port)) {
+                UnitPort.forget(port);
                 rows.put(port, new Row(port));
                 changed = true;
                 read(port);
@@ -170,14 +177,20 @@ class UnitsPanel extends JPanel {
                 withPort(port, sp -> info[0] = UnitPort.queryInfo(sp, 2500));
             }
             SwingUtilities.invokeLater(() -> {
-                Row r = rows.get(port);
-                if (r == null) {
-                    return;
+                Row r = row;
+                if (rows.get(port) != r) {
+                    return;   // unplugged while reading: the answer belongs to the old unit
                 }
                 r.reading = false;
                 r.lastRead = System.currentTimeMillis();
+                String before = r.status;
                 if (info[0] != null) {
                     r.info = info[0];
+                    r.status = "Ready";
+                } else if (UnitPort.ownerOf(port) == null) {
+                    r.status = "Not answering (Rescan to read it again)";
+                }
+                if (info[0] != null || !r.status.equals(before)) {
                     refreshRows();
                     if (selectedRow() == r) {
                         refreshDetails();
@@ -205,7 +218,7 @@ class UnitsPanel extends JPanel {
         serialWorker.submit(() -> {
             String owner = UnitPort.ownerOf(port);
             if (owner != null && !owner.equals(OWNER)) {
-                SwingUtilities.invokeLater(() -> update(port, null, null, "In use by " + owner, true));
+                SwingUtilities.invokeLater(() -> update(row, null, null, "In use by " + owner, true));
                 return;
             }
             String[] type = {UnitPort.UNKNOWN};
@@ -218,7 +231,7 @@ class UnitsPanel extends JPanel {
             });
             String status;
             if (!ok) {
-                status = "Port busy";
+                status = UnitPort.openProblemShort(port);   // retried automatically every few seconds
             } else if (UnitPort.RECEIVER.equals(type[0])) {
                 status = info[0] != null ? "Ready" : "Older firmware";
             } else if (UnitPort.TRANSMITTER.equals(type[0])) {
@@ -227,14 +240,13 @@ class UnitsPanel extends JPanel {
                 status = "Not responding";
             }
             String finalStatus = status;
-            SwingUtilities.invokeLater(() -> update(port, type[0], info[0], finalStatus, !ok));
+            SwingUtilities.invokeLater(() -> update(row, type[0], info[0], finalStatus, !ok));
         });
     }
 
-    private void update(String port, String type, UnitInfo info, String status, boolean busy) {
-        Row row = rows.get(port);
-        if (row == null) {
-            return;
+    private void update(Row row, String type, UnitInfo info, String status, boolean busy) {
+        if (rows.get(row.port) != row) {
+            return;   // unplugged while reading: the result belongs to the old unit
         }
         row.reading = false;
         row.busy = busy;
@@ -386,6 +398,9 @@ class UnitsPanel extends JPanel {
                 case "Transmitter" -> "Transmitters don't report details. Use the Lookup tab to find receivers through it.";
                 case "Older firmware" -> "This receiver's firmware is too old to report its details. Update it on the Flash Firmware tab.";
                 case "Reading..." -> "Reading the unit...";
+                case "Replug the unit", "In use elsewhere" -> UnitPort.openProblem(row.port) != null
+                        ? UnitPort.openProblem(row.port) + " It's read automatically as soon as it opens."
+                        : "Couldn't open " + row.port + ". Retrying automatically.";
                 default -> "The unit didn't respond. Check the cable, close other programs using " + row.port + ", and press Refresh.";
             };
             Card card = new Card(new BorderLayout());
@@ -520,6 +535,10 @@ class UnitsPanel extends JPanel {
     }
 
     private static void batteryValue(Card card, double volts, double percent) {
+        if (Double.isNaN(percent)) {
+            card.add(line("Battery", new JLabel(String.format("Unknown: not calibrated  (%.2f V)", volts))));
+            return;
+        }
         JPanel p = DevUI.clear(new BorderLayout(8, 0));
         JProgressBar bar = new JProgressBar(0, 100);
         bar.setValue((int) Math.round(percent));
@@ -600,7 +619,7 @@ class UnitsPanel extends JPanel {
                 case 3 -> info == null ? "" : info.label;
                 case 4 -> info == null ? "" : String.valueOf(info.leds);
                 case 5 -> info == null ? "" : info.fw;
-                case 6 -> info == null ? "" : String.format("%.0f%%", info.batteryPercent);
+                case 6 -> info == null ? "" : Double.isNaN(info.batteryPercent) ? "Unknown" : String.format("%.0f%%", info.batteryPercent);
                 default -> row;
             };
         }

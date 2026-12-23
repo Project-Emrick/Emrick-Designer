@@ -323,7 +323,20 @@ class TerminalPanel extends JPanel {
                     if (c == '\n') {
                         String text = line.toString();
                         line.setLength(0);
-                        SwingUtilities.invokeLater(() -> appendLine(stamp() + text));
+                        SwingUtilities.invokeLater(() -> {
+                            appendLine(stamp() + text);
+                            // D10: a unit restarts by itself after Wi-Fi programming and on a Mass Reset, and
+                            // debug output is off after every boot: turn it back on so the log keeps going
+                            if (debugTurnedOn && text.startsWith("Emrick Receiver firmware")) {
+                                appendLine("[unit restarted - turning debug output back on]");
+                                new Thread(() -> {
+                                    UnitPort.sleep(2500);   // past the boot window, once commands are read
+                                    if (port == sp && sp.isOpen()) {
+                                        UnitPort.write(sp, "debug on" + (char) 10);
+                                    }
+                                }, "Terminal debug on").start();
+                            }
+                        });
                     } else if (c != '\r') {
                         line.append(c >= 32 && c < 127 || c == '\t' ? c : '?');
                     }

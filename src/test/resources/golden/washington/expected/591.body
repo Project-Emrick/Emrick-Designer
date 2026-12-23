@@ -1,0 +1,370 @@
+Pkt_count: 369
+Size: 0, Strip_id: 591, Set_id: 0, Flags: 25, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 364, Duration: 0, Function: 0, Timeout: 0
+Size: 56, Strip_id: 591, Set_id: 0, Flags: 6, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 17154, Function: 3, Timeout: 0, ExtraParameters: 0,1973,20,96,167,0.8037431,1916,31,0,104,0.89566565,658,0,0,248,0.8915298,1436,18,0,255,0.9238713,723,84,69,247,0.7793673,1985,122,0,137,0.8208717,2031,0,128,175,0.93417186,2314,0,82,255,0.7819185,2864,0,31,255,0.8224871,1228,21,0,155,0.85123944,26,0,0,208,0.78211135
+Size: 0, Strip_id: 591, Set_id: 1, Flags: 25, Start_color: 255, 0, 207, End_color: 0, 0, 0, Delay: 2919, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 1, Flags: 3, Start_color: 255, 0, 207, End_color: 255, 0, 207, Delay: 0, Duration: 253, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 1, Flags: 3, Start_color: 255, 0, 207, End_color: 0, 255, 255, Delay: 0, Duration: 1459, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 1, Flags: 7, Start_color: 0, 255, 255, End_color: 0, 255, 255, Delay: 0, Duration: 1207, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 2, Flags: 6, Start_color: 255, 0, 207, End_color: 0, 255, 255, Delay: 0, Duration: 5839, Function: 1, Timeout: 0, ExtraParameters: 0.5
+Size: 0, Strip_id: 591, Set_id: 3, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 3, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 0, 207, Delay: 0, Duration: 729, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 3, Flags: 3, Start_color: 255, 0, 207, End_color: 255, 255, 255, Delay: 0, Duration: 729, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 3, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 1346, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 3, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 1344, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 3, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 0, 207, Delay: 0, Duration: 729, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 3, Flags: 3, Start_color: 255, 0, 207, End_color: 255, 255, 255, Delay: 0, Duration: 729, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 3, Flags: 7, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 117, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 4, Flags: 25, Start_color: 0, 255, 255, End_color: 0, 0, 0, Delay: 1459, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 4, Flags: 29, Start_color: 255, 0, 207, End_color: 0, 0, 0, Delay: 1459, Duration: 0, Function: 0, Timeout: 0
+Size: 16, Strip_id: 591, Set_id: 5, Flags: 6, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 2919, Function: 3, Timeout: 0, ExtraParameters: 0,714,0,34,216,0.94868743,1725,0,0,179,0.92914796,480,0,33,255,0.9746774
+Size: 0, Strip_id: 591, Set_id: 6, Flags: 7, Start_color: 0, 0, 0, End_color: 255, 255, 255, Delay: 0, Duration: 5839, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 7, Flags: 3, Start_color: 255, 0, 0, End_color: 255, 0, 0, Delay: 0, Duration: 959, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 7, Flags: 3, Start_color: 255, 0, 0, End_color: 181, 52, 0, Delay: 0, Duration: 3111, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 7, Flags: 3, Start_color: 181, 52, 0, End_color: 181, 52, 0, Delay: 0, Duration: 2153, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 7, Flags: 3, Start_color: 181, 52, 0, End_color: 181, 52, 0, Delay: 0, Duration: 1126, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 7, Flags: 3, Start_color: 181, 52, 0, End_color: 0, 255, 0, Delay: 0, Duration: 3111, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 7, Flags: 7, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 1986, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 8, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 1130, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 8, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 0, 255, Delay: 0, Duration: 3111, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 8, Flags: 7, Start_color: 0, 0, 255, End_color: 0, 0, 255, Delay: 0, Duration: 1982, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 9, Flags: 25, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 1555, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 9, Flags: 25, Start_color: 190, 70, 0, End_color: 0, 0, 0, Delay: 1555, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 9, Flags: 7, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 0, Duration: 3111, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 0, 0, 0, End_color: 190, 70, 0, Delay: 0, Duration: 4607, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 190, 70, 0, End_color: 190, 70, 0, Delay: 0, Duration: 625, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 190, 70, 0, End_color: 255, 255, 255, Delay: 0, Duration: 2303, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 1679, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 112, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 255, 255, 255, End_color: 190, 70, 0, Delay: 0, Duration: 1151, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 190, 70, 0, End_color: 255, 255, 255, Delay: 0, Duration: 1151, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 2193, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 2191, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 255, 255, 255, End_color: 190, 70, 0, Delay: 0, Duration: 1151, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 3, Start_color: 190, 70, 0, End_color: 255, 255, 255, Delay: 0, Duration: 1151, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 10, Flags: 7, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 114, Function: 0, Timeout: 0
+Size: 76, Strip_id: 591, Set_id: 11, Flags: 6, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 0, Duration: 18431, Function: 3, Timeout: 0, ExtraParameters: 0,1271,242,237,255,0.60880804,1139,255,255,255,0.94839627,565,255,255,255,0.8279469,1837,255,255,255,0.8318685,623,255,240,255,0.9975916,1548,239,255,255,0.98521537,1427,242,255,255,0.8444228,1089,255,241,241,0.98628217,1705,255,255,230,0.5132441,1640,255,250,254,0.659135,1074,255,255,255,0.68187356,1470,250,255,235,0.7380271,913,247,246,237,0.71893084,1876,239,255,234,0.94342047,254,255,255,231,0.87725073
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 0, 0, 0, End_color: 102, 0, 153, Delay: 0, Duration: 4607, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 102, 0, 153, End_color: 102, 0, 153, Delay: 0, Duration: 1564, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 102, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 2303, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 740, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 1960, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 255, 255, 255, End_color: 102, 0, 153, Delay: 0, Duration: 1151, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 102, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 1151, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 345, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 254, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 255, 255, 255, End_color: 102, 0, 153, Delay: 0, Duration: 1151, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 3, Start_color: 102, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 1151, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 12, Flags: 7, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 2051, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 13, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 3428, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 13, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 4607, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 13, Flags: 7, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 1180, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 14, Flags: 29, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 9215, Duration: 0, Function: 0, Timeout: 0
+Size: 51, Strip_id: 591, Set_id: 15, Flags: 6, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 0, Duration: 9215, Function: 3, Timeout: 0, ExtraParameters: 0,549,0,255,0,0.916776,1541,14,255,7,0.95305777,519,9,255,0,0.92081505,1657,18,233,32,0.94079345,1676,15,246,0,0.94820577,726,0,221,40,0.96085584,1004,0,255,21,0.9386759,787,37,255,19,0.9941262,1198,46,255,0,0.9004668,-442,0,255,45,0.9366032
+Size: 0, Strip_id: 591, Set_id: 16, Flags: 29, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 4607, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 17, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 415, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 17, Flags: 3, Start_color: 255, 255, 255, End_color: 197, 5, 112, Delay: 0, Duration: 2586, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 17, Flags: 3, Start_color: 197, 5, 112, End_color: 197, 5, 112, Delay: 0, Duration: 1526, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 17, Flags: 3, Start_color: 197, 5, 112, End_color: 197, 5, 112, Delay: 0, Duration: 1528, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 17, Flags: 3, Start_color: 197, 5, 112, End_color: 255, 255, 255, Delay: 0, Duration: 2592, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 17, Flags: 7, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 417, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 130, 5, 193, Delay: 0, Duration: 61, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 255, 255, 255, Delay: 0, Duration: 767, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 255, 255, 255, End_color: 130, 5, 193, Delay: 0, Duration: 767, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 130, 5, 193, Delay: 0, Duration: 708, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 130, 5, 193, Delay: 0, Duration: 706, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 255, 255, 255, Delay: 0, Duration: 767, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 255, 255, 255, End_color: 130, 5, 193, Delay: 0, Duration: 767, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 130, 5, 193, Delay: 0, Duration: 63, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 130, 5, 193, Delay: 0, Duration: 388, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 255, 255, 255, Delay: 0, Duration: 767, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 255, 255, 255, End_color: 130, 5, 193, Delay: 0, Duration: 767, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 130, 5, 193, Delay: 0, Duration: 381, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 130, 5, 193, Delay: 0, Duration: 380, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 130, 5, 193, End_color: 255, 255, 255, Delay: 0, Duration: 767, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 3, Start_color: 255, 255, 255, End_color: 130, 5, 193, Delay: 0, Duration: 767, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 18, Flags: 7, Start_color: 130, 5, 193, End_color: 130, 5, 193, Delay: 0, Duration: 389, Function: 0, Timeout: 0
+Size: 71, Strip_id: 591, Set_id: 19, Flags: 6, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 0, Duration: 9215, Function: 3, Timeout: 0, ExtraParameters: 0,880,0,245,51,0.5262134,868,0,255,73,0.8429162,535,10,232,0,0.5988643,633,71,238,0,0.9505502,832,70,179,8,0.82290447,858,42,255,26,0.5967549,626,40,232,10,0.6575454,962,64,215,0,0.9122699,738,7,237,0,0.5161313,633,0,196,0,0.8736993,524,0,255,0,0.78672147,653,0,255,62,0.55279183,856,0,241,43,0.66414404,-383,0,255,32,0.61654305
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 166, 0, End_color: 255, 166, 0, Delay: 0, Duration: 3456, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 166, 0, End_color: 0, 0, 255, Delay: 0, Duration: 4607, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 0, 0, 255, End_color: 0, 0, 255, Delay: 0, Duration: 1152, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 576, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 255, 255, End_color: 153, 0, 153, Delay: 0, Duration: 575, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 153, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 575, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 577, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 575, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 255, 255, End_color: 153, 0, 153, Delay: 0, Duration: 575, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 153, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 575, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 578, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 310, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 255, 255, 255, End_color: 153, 0, 153, Delay: 0, Duration: 575, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 3, Start_color: 153, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 575, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 20, Flags: 7, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 843, Function: 0, Timeout: 0
+Size: 25, Strip_id: 591, Set_id: 21, Flags: 6, Start_color: 255, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 2195, Function: 3, Timeout: 0, ExtraParameters: 1,897,216,0,2,0.67764556,578,255,0,14,0.7757046,544,227,6,0,0.5326857,176,181,60,0,0.8775376,255,0,0,0.940418
+Size: 55, Strip_id: 591, Set_id: 22, Flags: 6, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 0, Duration: 7487, Function: 3, Timeout: 0, ExtraParameters: 1,803,255,253,209,0.88967824,513,173,255,247,0.92191494,916,210,130,255,0.66131544,901,159,216,255,0.6351961,636,255,255,255,0.85458964,1126,255,159,255,0.6820676,1037,255,210,229,0.5680541,631,128,255,255,0.66604793,895,255,255,255,0.71170235,29,255,137,175,0.7869047,168,255,155,0.9841343
+Size: 0, Strip_id: 591, Set_id: 23, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 1248, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 23, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 203, 0, Delay: 0, Duration: 4991, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 23, Flags: 7, Start_color: 255, 203, 0, End_color: 255, 203, 0, Delay: 0, Duration: 1248, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 247, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 137, 0, Delay: 0, Duration: 935, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 0, 137, 0, End_color: 0, 137, 0, Delay: 0, Duration: 689, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 0, 137, 0, End_color: 0, 137, 0, Delay: 0, Duration: 683, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 0, 137, 0, End_color: 255, 255, 255, Delay: 0, Duration: 935, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 253, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 258, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 255, 255, 255, End_color: 93, 0, 159, Delay: 0, Duration: 935, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 93, 0, 159, End_color: 93, 0, 159, Delay: 0, Duration: 678, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 93, 0, 159, End_color: 93, 0, 159, Delay: 0, Duration: 686, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 3, Start_color: 93, 0, 159, End_color: 255, 255, 255, Delay: 0, Duration: 939, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 24, Flags: 7, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 254, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 25, Start_color: 0, 255, 172, End_color: 0, 0, 0, Delay: 7615, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 229, 0, 229, End_color: 229, 0, 229, Delay: 0, Duration: 1289, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 229, 0, 229, End_color: 0, 0, 255, Delay: 0, Duration: 2538, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 0, 0, 255, End_color: 229, 0, 229, Delay: 0, Duration: 2538, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 229, 0, 229, End_color: 229, 0, 229, Delay: 0, Duration: 1250, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 255, 96, 0, End_color: 255, 96, 0, Delay: 0, Duration: 1865, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 255, 96, 0, End_color: 0, 0, 0, Delay: 0, Duration: 1269, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 673, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 672, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 0, 0, 0, End_color: 255, 96, 0, Delay: 0, Duration: 1269, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 255, 96, 0, End_color: 255, 96, 0, Delay: 0, Duration: 1866, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 25, Start_color: 50, 231, 0, End_color: 0, 0, 0, Delay: 5711, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 475, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 475, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 3, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 475, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 25, Flags: 7, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 453, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 26, Flags: 6, Start_color: 181, 11, 11, End_color: 0, 0, 0, Delay: 0, Duration: 7263, Function: 1, Timeout: 0, ExtraParameters: 0.5
+Size: 0, Strip_id: 591, Set_id: 27, Flags: 3, Start_color: 0, 0, 255, End_color: 0, 0, 255, Delay: 0, Duration: 401, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 27, Flags: 3, Start_color: 0, 0, 255, End_color: 255, 152, 0, Delay: 0, Duration: 1817, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 27, Flags: 3, Start_color: 255, 152, 0, End_color: 0, 0, 255, Delay: 0, Duration: 1817, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 27, Flags: 7, Start_color: 0, 0, 255, End_color: 0, 0, 255, Delay: 0, Duration: 3235, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 28, Flags: 3, Start_color: 255, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 921, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 28, Flags: 3, Start_color: 198, 53, 4, End_color: 0, 0, 0, Delay: 0, Duration: 921, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 28, Flags: 3, Start_color: 255, 150, 0, End_color: 0, 0, 0, Delay: 0, Duration: 921, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 28, Flags: 7, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 0, Duration: 921, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 29, Flags: 3, Start_color: 0, 153, 153, End_color: 0, 0, 0, Delay: 0, Duration: 921, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 29, Flags: 3, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 921, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 29, Flags: 3, Start_color: 153, 9, 200, End_color: 0, 0, 0, Delay: 0, Duration: 921, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 29, Flags: 7, Start_color: 204, 0, 98, End_color: 0, 0, 0, Delay: 0, Duration: 921, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 30, Flags: 29, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 7375, Duration: 0, Function: 0, Timeout: 0
+Size: 46, Strip_id: 591, Set_id: 31, Flags: 6, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 0, Duration: 7375, Function: 3, Timeout: 0, ExtraParameters: 0,1281,255,228,206,0.8313042,990,244,234,255,0.5057888,626,255,255,255,0.8398951,682,243,255,255,0.56514454,593,255,209,237,0.685187,875,210,255,208,0.5761597,1333,217,255,255,0.6900954,1035,231,206,255,0.7969072,-40,255,231,255,0.75127625
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 25, Start_color: 204, 0, 12, End_color: 0, 0, 0, Delay: 2304, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 3, Start_color: 204, 0, 12, End_color: 204, 0, 12, Delay: 0, Duration: 215, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 3, Start_color: 204, 0, 12, End_color: 255, 188, 0, Delay: 0, Duration: 1843, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 3, Start_color: 255, 188, 0, End_color: 255, 188, 0, Delay: 0, Duration: 707, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 25, Start_color: 255, 188, 0, End_color: 0, 0, 0, Delay: 2304, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 3, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 1495, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 3, Start_color: 153, 0, 153, End_color: 217, 141, 0, Delay: 0, Duration: 2458, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 3, Start_color: 217, 141, 0, End_color: 217, 141, 0, Delay: 0, Duration: 3422, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 32, Flags: 29, Start_color: 153, 0, 153, End_color: 0, 0, 0, Delay: 1843, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 137, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 255, 255, 255, End_color: 153, 0, 153, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 93, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 92, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 255, 255, 255, End_color: 153, 0, 153, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 138, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 137, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 255, 255, 255, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 255, 255, 255, End_color: 153, 0, 153, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 93, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 92, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 153, 0, 153, End_color: 0, 0, 255, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 3, Start_color: 0, 0, 255, End_color: 153, 0, 153, Delay: 0, Duration: 115, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 33, Flags: 7, Start_color: 153, 0, 153, End_color: 153, 0, 153, Delay: 0, Duration: 138, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 34, Flags: 29, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 3687, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 35, Flags: 29, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 2663, Duration: 0, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 36, Flags: 2, Start_color: 0, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 36, Flags: 3, Start_color: 0, 255, 7, End_color: 0, 0, 0, Delay: 0, Duration: 1997, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 36, Flags: 2, Start_color: 0, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 36, Flags: 25, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 665, Duration: 0, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 36, Flags: 2, Start_color: 0, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 36, Flags: 29, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 665, Duration: 0, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 37, Flags: 2, Start_color: 0, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 37, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 0, Duration: 1997, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 37, Flags: 2, Start_color: 0, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 37, Flags: 25, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 665, Duration: 0, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 37, Flags: 2, Start_color: 0, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 37, Flags: 29, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 665, Duration: 0, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 38, Flags: 2, Start_color: 0, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 887, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 0, 0, Delay: 0, Duration: 998, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 112, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 38, Flags: 2, Start_color: 255, 0, 255, End_color: 255, 153, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 255, 153, 0, End_color: 255, 153, 0, Delay: 0, Duration: 157, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 255, 153, 0, End_color: 255, 0, 255, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 255, 0, 255, End_color: 255, 153, 0, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 255, 153, 0, End_color: 255, 153, 0, Delay: 0, Duration: 176, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 38, Flags: 2, Start_color: 255, 153, 0, End_color: 255, 0, 255, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 255, 0, 255, End_color: 255, 0, 255, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 255, 0, 255, End_color: 255, 153, 0, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 3, Start_color: 255, 153, 0, End_color: 255, 0, 255, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 38, Flags: 7, Start_color: 255, 0, 255, End_color: 255, 0, 255, Delay: 0, Duration: 167, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 39, Flags: 2, Start_color: 255, 255, 255, End_color: 255, 0, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 66, Strip_id: 591, Set_id: 39, Flags: 2, Start_color: 255, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 1997, Function: 3, Timeout: 0, ExtraParameters: 0,107,242,31,0,0.5573876,160,224,0,0,0.15431221,129,255,0,0,0.81676626,227,192,0,0,0.68568027,140,252,0,3,0.3224048,166,205,46,0,0.47266304,241,198,0,20,0.996613,187,255,53,0,0.4131351,149,255,0,0,0.7510329,169,241,0,34,0.682916,229,255,31,41,0.33688158,130,255,16,0,0.65265036,-37,255,55,0,0.9648125
+Size: 1, Strip_id: 591, Set_id: 39, Flags: 2, Start_color: 255, 0, 0, End_color: 255, 255, 255, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 172, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 0, Duration: 332, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 161, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 39, Flags: 2, Start_color: 255, 255, 255, End_color: 255, 0, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 255, 0, 0, End_color: 255, 0, 0, Delay: 0, Duration: 161, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 255, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 332, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 172, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 39, Flags: 2, Start_color: 255, 0, 0, End_color: 255, 255, 255, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 25, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 1997, Duration: 0, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 39, Flags: 2, Start_color: 102, 0, 255, End_color: 181, 113, 1, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 181, 113, 1, End_color: 181, 113, 1, Delay: 0, Duration: 249, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 181, 113, 1, End_color: 102, 0, 255, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 102, 0, 255, End_color: 181, 113, 1, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 181, 113, 1, End_color: 181, 113, 1, Delay: 0, Duration: 84, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 39, Flags: 2, Start_color: 181, 113, 1, End_color: 102, 0, 255, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 102, 0, 255, End_color: 102, 0, 255, Delay: 0, Duration: 85, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 102, 0, 255, End_color: 181, 113, 1, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 3, Start_color: 181, 113, 1, End_color: 102, 0, 255, Delay: 0, Duration: 166, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 39, Flags: 7, Start_color: 102, 0, 255, End_color: 102, 0, 255, Delay: 0, Duration: 248, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 40, Flags: 2, Start_color: 255, 0, 255, End_color: 0, 255, 0, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 65, Strip_id: 591, Set_id: 40, Flags: 2, Start_color: 6, 255, 0, End_color: 0, 0, 0, Delay: 0, Duration: 1997, Function: 3, Timeout: 0, ExtraParameters: 1,134,18,250,0,0.97993976,150,10,255,3,0.99576,111,21,255,0,0.54011476,157,0,236,36,0.800424,138,3,255,0,0.7132269,249,24,255,29,0.79644316,218,0,255,16,0.8755827,155,21,253,34,0.82773536,235,0,255,5,0.82945794,236,0,255,0,0.4124473,147,0,223,12,0.50450486,67,0,255,0,0.3141194,20,234,0,0.6434339
+Size: 1, Strip_id: 591, Set_id: 40, Flags: 2, Start_color: 0, 255, 0, End_color: 255, 0, 255, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 40, Flags: 3, Start_color: 255, 0, 255, End_color: 255, 0, 255, Delay: 0, Duration: 250, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 40, Flags: 3, Start_color: 255, 0, 255, End_color: 0, 255, 0, Delay: 0, Duration: 332, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 40, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 83, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 40, Flags: 2, Start_color: 0, 255, 0, End_color: 255, 0, 255, Delay: 0, Duration: 665, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 0, Strip_id: 591, Set_id: 40, Flags: 3, Start_color: 255, 0, 255, End_color: 255, 0, 255, Delay: 0, Duration: 83, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 40, Flags: 3, Start_color: 255, 0, 255, End_color: 0, 255, 0, Delay: 0, Duration: 332, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 40, Flags: 7, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 250, Function: 0, Timeout: 0
+Size: 106, Strip_id: 591, Set_id: 41, Flags: 6, Start_color: 255, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 5327, Function: 3, Timeout: 0, ExtraParameters: 0,168,255,0,255,0.6692021,241,255,18,231,0.96993285,176,248,10,255,0.2592774,127,255,4,255,0.32188153,475,255,18,255,0.3150428,346,249,0,255,0.3991794,321,255,1,255,0.2714643,349,232,0,248,0.9808674,496,255,0,255,0.4560455,219,255,13,248,0.387443,419,249,0,255,0.60563415,163,255,20,236,0.89186066,289,247,0,255,0.37922534,370,255,0,255,0.9612976,112,255,0,245,0.33873814,182,242,0,255,0.48551762,116,255,0,255,0.4054932,187,244,23,237,0.7557802,183,255,0,255,0.58981884,196,241,0,255,0.682819,192,255,0,255,0.9064196
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 255, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 5032, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 0, 0, 0, End_color: 0, 255, 0, Delay: 0, Duration: 2106, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 605, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 0, 255, 0, End_color: 255, 0, 120, Delay: 0, Duration: 307, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 255, 0, 120, End_color: 0, 255, 0, Delay: 0, Duration: 307, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 626, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 597, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 0, 255, 0, End_color: 255, 0, 120, Delay: 0, Duration: 293, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 3, Start_color: 255, 0, 120, End_color: 0, 255, 0, Delay: 0, Duration: 293, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 42, Flags: 7, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 580, Function: 0, Timeout: 0
+Size: 50, Strip_id: 591, Set_id: 43, Flags: 6, Start_color: 204, 44, 9, End_color: 0, 0, 0, Delay: 0, Duration: 7055, Function: 3, Timeout: 0, ExtraParameters: 1,681,250,15,29,0.57401294,758,196,80,33,0.661053,1140,234,31,0,0.9158629,910,219,45,0,0.5091665,1095,171,68,0,0.6511848,813,173,88,56,0.8265807,890,165,94,21,0.78636193,1199,223,0,0,0.91048384,-431,193,2,0,0.8950128,218,80,1,0.62119603
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 435, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 204, 204, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 0, 204, 204, End_color: 0, 204, 204, Delay: 0, Duration: 6, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 435, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 204, 204, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 0, 204, 204, End_color: 0, 204, 204, Delay: 0, Duration: 6, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 435, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 204, 204, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 0, 204, 204, End_color: 0, 204, 204, Delay: 0, Duration: 6, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 435, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 204, 204, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 0, 204, 204, End_color: 0, 204, 204, Delay: 0, Duration: 6, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 435, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 6, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 435, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 6, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 435, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 6, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 435, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 3, Start_color: 255, 255, 255, End_color: 0, 255, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 44, Flags: 7, Start_color: 0, 255, 0, End_color: 0, 255, 0, Delay: 0, Duration: 6, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 25, Start_color: 153, 0, 204, End_color: 0, 0, 0, Delay: 440, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 3, Start_color: 204, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 25, Start_color: 153, 0, 204, End_color: 0, 0, 0, Delay: 881, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 3, Start_color: 204, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 25, Start_color: 153, 0, 204, End_color: 0, 0, 0, Delay: 440, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 3, Start_color: 204, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 3, Start_color: 204, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 25, Start_color: 153, 0, 204, End_color: 0, 0, 0, Delay: 440, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 3, Start_color: 204, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 25, Start_color: 153, 0, 204, End_color: 0, 0, 0, Delay: 881, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 3, Start_color: 204, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 25, Start_color: 153, 0, 204, End_color: 0, 0, 0, Delay: 440, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 3, Start_color: 204, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 45, Flags: 7, Start_color: 204, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 3, Start_color: 204, 0, 204, End_color: 204, 0, 204, Delay: 0, Duration: 254, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 3, Start_color: 204, 0, 204, End_color: 255, 255, 255, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 628, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 627, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 3, Start_color: 255, 255, 255, End_color: 204, 0, 204, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 3, Start_color: 204, 0, 204, End_color: 204, 0, 204, Delay: 0, Duration: 255, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 3, Start_color: 193, 193, 0, End_color: 193, 193, 0, Delay: 0, Duration: 901, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 3, Start_color: 193, 193, 0, End_color: 255, 0, 0, Delay: 0, Duration: 1763, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 46, Flags: 7, Start_color: 255, 0, 0, End_color: 255, 0, 0, Delay: 0, Duration: 863, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 204, 0, 153, Delay: 0, Duration: 247, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 0, 0, 255, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 0, 0, 255, End_color: 204, 0, 153, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 204, 0, 153, Delay: 0, Duration: 636, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 204, 0, 153, Delay: 0, Duration: 247, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 0, 0, 255, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 0, 0, 255, End_color: 204, 0, 153, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 204, 0, 153, Delay: 0, Duration: 636, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 204, 0, 153, Delay: 0, Duration: 247, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 0, 0, 255, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 0, 0, 255, End_color: 204, 0, 153, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 204, 0, 153, Delay: 0, Duration: 636, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 204, 0, 153, Delay: 0, Duration: 247, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 0, 0, 255, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 0, 0, 255, End_color: 204, 0, 153, Delay: 0, Duration: 440, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 47, Flags: 3, Start_color: 204, 0, 153, End_color: 204, 0, 153, Delay: 0, Duration: 636, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 47, Flags: 6, Start_color: 255, 255, 255, End_color: 255, 0, 153, Delay: 0, Duration: 7055, Function: 1, Timeout: 0, ExtraParameters: 1.5
+Size: 0, Strip_id: 591, Set_id: 48, Flags: 3, Start_color: 255, 0, 0, End_color: 0, 255, 255, Delay: 0, Duration: 3527, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 48, Flags: 3, Start_color: 0, 255, 255, End_color: 255, 0, 0, Delay: 0, Duration: 3527, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 48, Flags: 3, Start_color: 102, 0, 155, End_color: 102, 0, 155, Delay: 0, Duration: 1343, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 48, Flags: 3, Start_color: 102, 0, 155, End_color: 0, 72, 9, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 48, Flags: 3, Start_color: 0, 72, 9, End_color: 0, 72, 9, Delay: 0, Duration: 1303, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 48, Flags: 3, Start_color: 0, 72, 9, End_color: 0, 72, 9, Delay: 0, Duration: 1302, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 48, Flags: 3, Start_color: 0, 72, 9, End_color: 102, 0, 155, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 48, Flags: 7, Start_color: 102, 0, 155, End_color: 102, 0, 155, Delay: 0, Duration: 1344, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 49, Flags: 3, Start_color: 255, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 49, Flags: 3, Start_color: 153, 51, 0, End_color: 0, 0, 0, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 49, Flags: 3, Start_color: 204, 187, 0, End_color: 0, 0, 0, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 49, Flags: 3, Start_color: 0, 153, 0, End_color: 0, 0, 0, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 49, Flags: 3, Start_color: 0, 186, 153, End_color: 0, 0, 0, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 49, Flags: 3, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 49, Flags: 3, Start_color: 102, 0, 153, End_color: 0, 0, 0, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 49, Flags: 7, Start_color: 204, 0, 114, End_color: 0, 0, 0, Delay: 0, Duration: 881, Function: 0, Timeout: 0
+Size: 35, Strip_id: 591, Set_id: 50, Flags: 2, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 0, Duration: 3527, Function: 3, Timeout: 0, ExtraParameters: 1,713,255,255,255,0.7286519,787,139,255,255,0.90769696,647,253,99,255,0.52133775,642,241,255,194,0.7582121,1092,170,255,147,0.7459956,-354,255,165,43,0.98012483,236,255,91,0.79828614
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 298, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 226, 226, 0, Delay: 0, Duration: 146, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 226, 226, 0, End_color: 255, 255, 255, Delay: 0, Duration: 146, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 291, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 298, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 226, 226, 0, Delay: 0, Duration: 146, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 226, 226, 0, End_color: 255, 255, 255, Delay: 0, Duration: 146, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 291, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 289, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 226, 226, 0, Delay: 0, Duration: 146, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 226, 226, 0, End_color: 255, 255, 255, Delay: 0, Duration: 146, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 300, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 289, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 255, 255, 255, End_color: 226, 226, 0, Delay: 0, Duration: 146, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 3, Start_color: 226, 226, 0, End_color: 255, 255, 255, Delay: 0, Duration: 146, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 50, Flags: 7, Start_color: 255, 255, 255, End_color: 255, 255, 255, Delay: 0, Duration: 300, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 51, Flags: 25, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 440, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 51, Flags: 29, Start_color: 153, 0, 51, End_color: 0, 0, 0, Delay: 440, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 52, Flags: 29, Start_color: 190, 70, 0, End_color: 0, 0, 0, Delay: 17639, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 53, Flags: 29, Start_color: 190, 70, 0, End_color: 0, 0, 0, Delay: 31999, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 54, Flags: 29, Start_color: 255, 255, 255, End_color: 0, 0, 0, Delay: 31999, Duration: 0, Function: 0, Timeout: 0
+Size: 1, Strip_id: 591, Set_id: 55, Flags: 6, Start_color: 190, 70, 0, End_color: 255, 255, 255, Delay: 0, Duration: 31999, Function: 1, Timeout: 0, ExtraParameters: 1.0
+Size: 14, Strip_id: 591, Set_id: 56, Flags: 6, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 31999, Function: 2, Timeout: 0, ExtraParameters: 4,1.0,190,70,0,190,70,0,255,255,255,255,255,255
+Size: 20, Strip_id: 591, Set_id: 57, Flags: 6, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 31999, Function: 2, Timeout: 0, ExtraParameters: 6,7.0,190,70,0,190,70,0,190,70,0,255,255,255,255,255,255,255,255,255
+Size: 0, Strip_id: 591, Set_id: 58, Flags: 29, Start_color: 255, 0, 0, End_color: 0, 0, 0, Delay: 15999, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 59, Flags: 29, Start_color: 255, 54, 0, End_color: 0, 0, 0, Delay: 15999, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 60, Flags: 29, Start_color: 255, 160, 0, End_color: 0, 0, 0, Delay: 15999, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 61, Flags: 29, Start_color: 0, 153, 0, End_color: 0, 0, 0, Delay: 15999, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 62, Flags: 29, Start_color: 0, 0, 255, End_color: 0, 0, 0, Delay: 15999, Duration: 0, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 63, Flags: 29, Start_color: 204, 0, 255, End_color: 0, 0, 0, Delay: 15999, Duration: 0, Function: 0, Timeout: 0
+Size: 20, Strip_id: 591, Set_id: 64, Flags: 6, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 31999, Function: 2, Timeout: 0, ExtraParameters: 6,5.0,255,0,0,255,54,0,255,160,0,0,153,0,0,0,255,204,0,255
+Size: 450, Strip_id: 591, Set_id: 65, Flags: 6, Start_color: 255, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 31999, Function: 3, Timeout: 0, ExtraParameters: 1,259,255,0,0,0.5432137,257,255,0,255,0.8094697,267,0,49,0,0.7372965,373,51,0,0,0.64581954,292,255,179,0,0.73517054,325,0,0,0,0.89654857,497,222,255,255,0.6616676,422,0,0,0,0.6857079,485,255,0,255,0.56898236,262,255,0,0,0.7843883,480,167,255,255,0.5681336,282,0,255,4,0.70238817,427,255,0,255,0.91065407,446,255,0,42,0.64906406,308,0,255,0,0.8765365,439,255,255,0,0.82021,256,253,10,255,0.7502371,441,0,0,0,0.89046514,430,0,255,0,0.8988615,344,164,0,255,0.566708,331,255,255,0,0.529322,274,110,0,0,0.97231746,448,0,210,0,0.5019275,297,255,0,0,0.92876244,479,195,255,0,0.5355416,487,107,59,57,0.82326645,308,24,255,184,0.89715505,361,255,255,255,0.74634075,294,255,160,0,0.877699,473,255,255,0,0.87717307,318,0,0,255,0.59586453,280,255,0,0,0.96715647,251,0,0,0,0.77444106,311,255,0,0,0.6906618,426,255,0,89,0.50632393,364,255,255,204,0.8873043,374,255,199,0,0.52327514,310,0,0,0,0.6720841,453,0,255,255,0.9456823,300,255,0,255,0.67512107,328,255,255,255,0.8156833,494,255,0,255,0.8416469,371,0,0,0,0.547284,370,0,215,112,0.55655533,263,189,255,255,0.661409,356,9,83,0,0.9972807,271,255,0,255,0.90822184,496,0,255,123,0.65764856,297,196,255,0,0.72179574,279,255,0,0,0.81624424,426,255,0,45,0.910262,386,0,0,14,0.69483805,306,140,0,255,0.60227656,295,255,0,255,0.88638556,367,255,0,255,0.9716641,486,0,184,0,0.5572566,288,0,255,0,0.64947253,379,63,0,191,0.64287454,466,65,0,255,0.6304385,391,255,255,102,0.5816517,324,0,255,255,0.9534224,291,0,0,0,0.62213206,424,255,255,102,0.59907573,309,255,0,0,0.51367474,492,255,33,255,0.992589,387,0,255,0,0.62219304,433,255,255,34,0.8648788,452,0,0,0,0.7268398,330,255,255,255,0.7336472,387,0,0,0,0.54202604,387,29,255,0,0.5821976,498,255,93,0,0.71925986,429,0,122,121,0.82264835,344,255,255,30,0.7271043,276,0,0,46,0.5268694,403,157,255,255,0.8791872,293,255,0,0,0.97476506,354,0,255,0,0.6670716,408,165,255,0,0.56808925,250,0,195,255,0.94338465,448,255,0,255,0.9900794,322,217,255,255,0.81751907,373,0,0,0,0.5881754,448,0,54,135,0.82141113,451,0,0,0,0.82918984,289,255,169,255,0.57209605,325,0,0,255,0.6209493,291,255,0,82,0.91711175,-165,255,255,255,0.9690422,255,0,0,0.51538706
+Size: 38, Strip_id: 591, Set_id: 66, Flags: 6, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 31999, Function: 2, Timeout: 0, ExtraParameters: 12,5.0,255,0,0,255,255,255,255,54,0,255,255,255,255,160,0,255,255,255,0,153,0,255,255,255,0,0,255,255,255,255,204,0,255,255,255,255
+Size: 14, Strip_id: 591, Set_id: 67, Flags: 6, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 31999, Function: 2, Timeout: 0, ExtraParameters: 4,5.0,190,70,0,190,70,0,0,0,0,0,0,0
+Size: 11, Strip_id: 591, Set_id: 68, Flags: 6, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 0, Duration: 31999, Function: 2, Timeout: 0, ExtraParameters: 3,1.0,255,0,102,255,120,0,0,255,255
+Size: 0, Strip_id: 591, Set_id: 69, Flags: 3, Start_color: 255, 0, 0, End_color: 245, 55, 0, Delay: 0, Duration: 3999, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 69, Flags: 3, Start_color: 245, 55, 0, End_color: 255, 120, 0, Delay: 0, Duration: 3999, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 69, Flags: 3, Start_color: 255, 120, 0, End_color: 0, 255, 0, Delay: 0, Duration: 3999, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 69, Flags: 3, Start_color: 0, 255, 0, End_color: 0, 255, 255, Delay: 0, Duration: 3999, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 69, Flags: 3, Start_color: 0, 255, 255, End_color: 0, 0, 255, Delay: 0, Duration: 3999, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 69, Flags: 3, Start_color: 0, 0, 255, End_color: 190, 0, 255, Delay: 0, Duration: 3999, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 69, Flags: 7, Start_color: 190, 0, 255, End_color: 255, 0, 102, Delay: 0, Duration: 3999, Function: 0, Timeout: 0
+Size: 0, Strip_id: 591, Set_id: 70, Flags: 29, Start_color: 0, 0, 0, End_color: 0, 0, 0, Delay: 31999, Duration: 0, Function: 0, Timeout: 0

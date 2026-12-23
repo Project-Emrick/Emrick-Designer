@@ -1,0 +1,47 @@
+# Runs the unit tests and a 150-unit Wi-Fi programming load test on every push and pull request.
+# Test-only: builds nothing for release and deploys nothing.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@af1da67850ed9a4cedd57bfd976089dd991e2582 # v4.0.0
+
+      - name: Unit and golden-file tests
+        run: |
+          chmod +x gradlew
+          ./gradlew test
+
+      - name: Load test (150 fake units against the programming server)
+        run: |
+          PKT=src/test/resources/golden/iu-halftime/show.pkt
+          ./gradlew -q programmingHarness --args="--pkt $PKT --bind 127.0.0.1 --port 9000 --expect 0,222,394,691 --max-seconds 180" > harness.log 2>&1 &
+          for i in $(seq 1 90); do grep -q "server listening" harness.log 2>/dev/null && break; sleep 1; done
+          python3 tools/wifi-test/fake_units.py load --port 9000 --pkt "$PKT" --units 150 --profile new
+          wait
+          cat harness.log | tail -3
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: build/reports/tests
