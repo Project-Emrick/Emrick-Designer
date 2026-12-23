@@ -644,33 +644,40 @@ public class ScrubBarGUI extends JComponent implements ActionListener {
     public void prevSet() {
         Iterator<Integer> iterator = pageTab2Count.values().iterator();
         ArrayList<Integer> list = new ArrayList<>();
+
         while (iterator.hasNext()) {
             list.add(iterator.next());
         }
+
         list.sort(Comparator.comparingInt(Integer::intValue));
-        for (int i = 0; i < list.size() - 1; i++) {
-            if (list.get(i) <= topSlider.getValue() && list.get(i+1) > topSlider.getValue()) {
-                if (topSlider.getValue() == list.get(i)) {
-                    topSlider.setValue(list.get(i - 1));
-                } else {
-                    topSlider.setValue(list.get(i));
-                }
+
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0 && list.get(i) == topSlider.getValue()) {
+                topSlider.setValue(list.get(i - 1));
+                return;
+            }
+
+            if (i < list.size() - 1 && list.get(i) < topSlider.getValue() &&
+                list.get(i + 1) > topSlider.getValue()) {
+                topSlider.setValue(list.get(i));
                 return;
             }
         }
-        topSlider.setValue(list.get(list.size() - 2));
     }
 
     public void nextSet() {
         Iterator<Integer> iterator = pageTab2Count.values().iterator();
         ArrayList<Integer> list = new ArrayList<>();
+
         while (iterator.hasNext()) {
             list.add(iterator.next());
         }
+        
         list.sort(Comparator.comparingInt(Integer::intValue));
+        
         for (int i = 0; i < list.size() - 1; i++) {
-            if (list.get(i) <= topSlider.getValue() && list.get(i+1) > topSlider.getValue()) {
-                topSlider.setValue(list.get(i+1));
+            if (list.get(i) <= topSlider.getValue() && list.get(i + 1) > topSlider.getValue()) {
+                topSlider.setValue(list.get(i + 1));
                 break;
             }
         }
